@@ -1,14 +1,32 @@
-# IVF Clinic Landscape
+# IVF Atlas
 
-All 98 Australian IVF clinics listed on [YourIVFSuccess](https://yourivfsuccess.com.au/clinics), with owner, size, services and success rates against the national rate. Filter, sort and rank in the browser.
+[Open the research prototype](https://jodybiddle.github.io/ivf-clinic-landscape/)
 
-Open the page: https://jodybiddle.github.io/ivf-clinic-landscape/
+Jody and Antony use IVF Atlas to study the Australian IVF market and explore how a patient might compare clinics. This project is independent of PrepairIT. A future discussion with UNSW is a possibility. UNSW has no role in this prototype.
 
-- `index.html`: the page, with the data built in (works offline too).
-- `data.json`: the same data on its own.
-- `src/page.html`: the page source; `build.py` embeds `data.json` into it to make `index.html`.
-- `build_data.py` and `owners.json`: turn the YourIVFSuccess API responses, plus our ownership checks, into `data.json`.
+## Access
 
-Data: the public API behind yourivfsuccess.com.au (NPESU, UNSW, from ANZARD), downloaded 11 Dec 2026. Clinic owners for the five big groups come from public reports; "Independent" is not checked clinic by clinic. The target score is our own rough guide, not a quality rating.
+The GitHub Pages site and repository are public. All views share a noindex directive. Use fictional scenarios and keep personal health information out of notes, exports and links.
 
-Views: **Market map** (filter, sort and rank every clinic), **Benchmark a clinic** (one clinic's scorecard against a peer group, up to three side by side; link straight to it with `#benchmark`) and **Shortlist** (statuses and notes saved in your browser; share them by link).
+The shortlist, worksheets, market filters and benchmark settings live in the browser. Sharing creates a snapshot of the shortlist in the URL fragment. Anyone with that link can read its contents. Notes are optional and worksheets stay local. Shortlist CSV exports include notes and research fields. The patient search resets on reload.
+
+## Working with the data
+
+- [Market](https://jodybiddle.github.io/ivf-clinic-landscape/#market) counts clinic locations. Select a region or owner to filter the directory. The matrix shows both together. Directory filters narrow the rows and CSV.
+- [Benchmark](https://jodybiddle.github.io/ivf-clinic-landscape/#benchmark) ranks one measure and age band at a time. The sample threshold applies to every clinic, including selected sites. The source supplies a total sample per measure across ages. Rank is one plus the number of eligible clinics with higher rates. Ties share a rank. A group needs two eligible sites to show ranks. The histogram filters rows and keeps the original ranks. Export includes the full group and selected sites.
+- [Patient view](https://jodybiddle.github.io/ivf-clinic-landscape/#patient) uses listed services, straight-line distance, and any manually entered quotes or waits for the selected treatment. Postcode centres are estimates. Unknown costs remain visible for confirmation. Outcome figures describe groups. Patient mix and treatment choices can differ.
+- [Shortlist](https://jodybiddle.github.io/ivf-clinic-landscape/#shortlist) holds notes and follow-up status. A clinic has one worksheet at a time. Record the same treatment and fee assumptions when comparing quotes.
+
+## Sources
+
+The 98-site snapshot comes from [YourIVFSuccess](https://yourivfsuccess.com.au/clinics), run by NPESU at UNSW using ANZARD data. The download date was 11 December 2026. Treatment years vary by measure. Verify permissions under [UNSW’s terms](https://yourivfsuccess.com.au/terms) before further use or distribution. Owner classifications use public reports and clinic websites. They can change. Fee categories do not establish actual prices.
+
+The map uses simplified [Natural Earth state boundaries](https://www.naturalearthdata.com/) at 1:50m. Postcode coordinates are median latitude and longitude by postcode from the [GeoNames Australia postal file](https://download.geonames.org/export/zip/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The assets directory contains the licences for Lucide icons, Plus Jakarta Sans and Public Sans.
+
+## Build and check
+
+Run `python3 -I build.py` to combine the page template, styles, scripts, assets and data into `index.html`. Open that file directly for offline use. The touch icon is a separate PNG. No application server is required.
+
+Run `node smoke.cjs` with Playwright and Chromium available for the browser checks. The test uses a fresh browser context and local HTML. It checks filters, sample rules, comparison, patient search, notes, shared links, CSV and mobile layouts.
+
+`build_data.py` builds the snapshot from previously downloaded source files and the manual checks in `owners.json`. Recheck dates, services and ownership before replacing the snapshot.

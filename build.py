@@ -1,13 +1,34 @@
-"""Build index.html: src/page.html with data.json embedded, so the page works offline.
-Run: python3 -I build.py
-"""
+"""Build the standalone offline copy with python3 -I build.py."""
+import base64
 import json
-import os
+from pathlib import Path
 
-here = os.path.dirname(os.path.abspath(__file__))
-page = open(os.path.join(here, "src", "page.html"), encoding="utf-8").read()
-data = json.load(open(os.path.join(here, "data.json"), encoding="utf-8"))
-blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
-assert page.count("/*__DATA__*/null") == 1
-open(os.path.join(here, "index.html"), "w", encoding="utf-8").write(page.replace("/*__DATA__*/null", blob))
-print("index.html", os.path.getsize(os.path.join(here, "index.html")), "bytes")
+ROOT = Path(__file__).resolve().parent
+def read(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+def encoded(name):
+    return base64.b64encode((ROOT / name).read_bytes()).decode("ascii")
+
+def payload(name):
+    return json.dumps(json.loads(read(name)), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+
+page = read("src/page.html")
+parts = {
+    "LOGO": read("icon.svg"),
+    "ICON": encoded("icon.svg"),
+    "STYLE": read("src/style.css"),
+    "SCRIPT": "\n".join(read(f"src/{name}.js") for name in ("core", "market", "compare", "patient", "research", "app")),
+    "BODYFONT": encoded("assets/public-sans.woff2"),
+    "DISPLAYFONT": encoded("assets/plus-jakarta-sans.woff2"),
+    "LICENSE": "\n".join(p.read_text() for p in sorted((ROOT / "assets").glob("*-LICENSE.txt"))),
+    "DATA": payload("data.json"),
+    **{key.upper(): payload(f"assets/{key}.json") for key in ("icons", "postcodes", "states")},
+}
+for key, value in parts.items():
+    token = "%%" + key + "%%"
+    assert token in page, key
+    page = page.replace(token, value)
+assert '<meta name="robots" content="noindex">' in page
+(ROOT / "index.html").write_text(page, encoding="utf-8")
+print(f"Built index.html ({len(page.encode()):,} bytes)")
