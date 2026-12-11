@@ -301,7 +301,7 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
           </select>
         </div>
         <div class="field">
-          <label for="rankby">Rank by</label>
+          <label for="rankby">Sort and rank by</label>
           <select id="rankby"></select>
         </div>
       </div>
@@ -380,7 +380,7 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (v, d = 1) => (v == null || Number.isNaN(v) ? null : v.toFixed(d));
 
-  let D, rows = [], NAT;
+  let D, rows = [], NAT, rowsById = new Map();
   const defaults = () => ({ q: "", model: "", vol: "", res: "", states: [], groups: [], svcs: [], sort: "score", dir: -1, rankby: "score" });
   let S = Object.assign(defaults(), store.get("state", {}));
   let W = Object.assign(Object.fromEntries(WEIGHTS.map((w) => [w.k, w.def])), store.get("weights", {}));
@@ -420,6 +420,7 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
       return r;
     });
     const lo = Math.min(...olders), hi = Math.max(...olders);
+    rowsById = new Map(rows.map((r) => [r.r, r]));
     rows.forEach((r) => {
       r.f = {
         indep: INDEP[r.g] ?? 0.5,
@@ -477,6 +478,7 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
     ["score", "Target score"], ["succ", "Success index"], ["m3_0", "Births per attempt, under 35"], ["m3_1", "Births per attempt, 35–38"],
     ["m3_2", "Births per attempt, 39–42"], ["m5_0", "Pregnancies per attempt, under 35"], ["m4_0", "Births per embryo, under 35"],
     ["m1_0", "Births per egg cycle, under 35"], ["vr", "Size"], ["older", "Share aged 40+"], ["nsvc", "Number of services"],
+    ["est", "Year opened"], ["name", "Clinic name"], ["g", "Owner"], ["st", "State"],
   ];
 
   // ---------- filter + sort ----------
@@ -507,22 +509,36 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
       return a.name.localeCompare(b.name);
     };
   }
-  function ranks(list) {
-    // Rank by the chosen metric, nationally within the filtered set and within each state.
-    const get = colBy(S.rankby).get;
-    const valid = list.filter((r) => get(r) != null).sort(sorter(S.rankby, -1));
-    const all = new Map(), inState = new Map(), stc = {};
-    valid.forEach((r, i) => {
-      all.set(r.r, i + 1);
+  const TEXT_COLS = ["name", "g", "st"];
+  function ranks(sorted) {
+    // The # column follows the current sort: position in the shown list and within each state.
+    // Equal values share a rank; clinics with no value for the sorted column get none.
+    const get = colBy(S.sort).get, text = TEXT_COLS.includes(S.sort);
+    const all = new Map(), inState = new Map(), stc = {}, last = {};
+    let n = 0, prev = { v: undefined, rank: 0 };
+    sorted.forEach((r) => {
+      const v = get(r);
+      if (v == null) return;
+      n++;
+      const rank = !text && v === prev.v ? prev.rank : n;
+      all.set(r.r, rank); prev = { v, rank };
       stc[r.st] = (stc[r.st] || 0) + 1;
-      inState.set(r.r, stc[r.st]);
+      const sl = last[r.st];
+      const srank = !text && sl && sl.v === v ? sl.rank : stc[r.st];
+      inState.set(r.r, srank); last[r.st] = { v, rank: srank };
     });
-    return { all, inState, n: valid.length, stc };
+    const tied = new Map();
+    all.forEach((v) => tied.set(v, (tied.get(v) || 0) + 1));
+    const stTied = new Map();
+    inState.forEach((v, id) => { const k = rowsById.get(id).st + v; stTied.set(k, (stTied.get(k) || 0) + 1); });
+    const show = (id) => { const a = all.get(id); return a == null ? null : (tied.get(a) > 1 ? "=" : "") + a; };
+    const showSt = (id) => { const v = inState.get(id), st = rowsById.get(id).st; return v == null ? null : (stTied.get(st + v) > 1 ? "=" : "") + v; };
+    return { all, inState, n, stc, show, showSt };
   }
+  const sortLabel = () => (RANKBY.find((x) => x[0] === S.sort) || [S.sort, colBy(S.sort).label])[1];
 
   // ---------- rendering ----------
   function renderHead() {
-    const rk = RANKBY.find((x) => x[0] === S.rankby)[1];
     const g = (k) => COLS.filter((c) => c.group === k).length;
     $("#thead").innerHTML = `
       <tr>
@@ -531,21 +547,20 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
         <th class="grp" colspan="3">Other rates, under 35 (%)</th><th class="grp" colspan="2"></th>
       </tr>
       <tr>
-        <th class="sticky"><button type="button" data-sort="__rank" title="Rank by ${esc(rk)}">#<span class="sub">state</span></button></th>
+        <th class="sticky" title="Rank in the current sort: ${esc(sortLabel())}"><button type="button" tabindex="-1" style="cursor:default">Rank<span class="sub">in state</span></button></th>
         ${COLS.map((c) => `<th class="${c.l ? "l" : ""}${c.sticky ? " sticky2" : ""}" ${S.sort === c.key ? `aria-sort="${S.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${c.key}">${c.label}${c.sub ? `<span class="sub">${c.sub}</span>` : ""}</button></th>`).join("")}
       </tr>`;
     $("#thead").querySelectorAll("button[data-sort]").forEach((b) =>
       b.addEventListener("click", () => {
         let k = b.dataset.sort;
-        if (k === "__rank") { k = S.rankby; S.sort = k; S.dir = -1; }
-        else if (S.sort === k) S.dir = -S.dir;
-        else { S.sort = k; S.dir = ["name", "g", "st"].includes(k) ? 1 : -1; }
+        if (k === "__rank") return;
+        if (S.sort === k) S.dir = -S.dir;
+        else { S.sort = k; S.dir = TEXT_COLS.includes(k) ? 1 : -1; }
         save(); render();
       }));
   }
 
-  function renderTable(list, rk) {
-    const sorted = list.slice().sort(sorter(S.sort, S.dir));
+  function renderTable(sorted, rk) {
     const ncol = COLS.length + 1;
     if (!sorted.length) {
       $("#tbody").innerHTML = `<tr><td colspan="${ncol}" class="empty">No clinics match these filters. Clear a filter or two to see more.</td></tr>`;
@@ -553,9 +568,9 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
     }
     $("#tbody").innerHTML = sorted.map((r) => {
       const isOpen = open.has(r.r);
-      const a = rk.all.get(r.r), s = rk.inState.get(r.r);
+      const a = rk.show(r.r), s = rk.showSt(r.r);
       return `<tr class="row${r.r === PARTNER ? " partner-row" : ""}" data-id="${r.r}" tabindex="0" aria-expanded="${isOpen}">
-        <td class="sticky rank" title="${a ? `Rank ${a} of ${rk.n} shown · ${s} of ${rk.stc[r.st]} in ${r.st}` : "No value for this ranking"}">${a ? `${a}<span class="sub small" style="display:block;font-size:0.7rem">${r.st} ${s}</span>` : "–"}</td>
+        <td class="sticky rank" title="${a ? `Rank ${a} of ${rk.n} by ${esc(sortLabel().toLowerCase())} · ${s} of ${rk.stc[r.st]} in ${r.st}` : "No value for this column"}">${a ? `${a}<span class="sub small" style="display:block;font-size:0.7rem">${r.st} ${s}</span>` : "–"}</td>
         ${COLS.map((c) => `<td class="${c.l ? "l" : ""}${c.rate ? " rate" : ""}${c.sticky ? " sticky2" : ""}">${c.cell(r)}</td>`).join("")}
       </tr>${isOpen ? `<tr class="detail"><td colspan="${ncol}">${detail(r)}</td></tr>` : ""}`;
     }).join("");
@@ -706,7 +721,7 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
       <p class="small muted">One of ${nswInd} independent clinics among ${nsw.length} in NSW. ${p.status === "year2" ? "Only two years of results so far, so some measures are not published yet." : ""}</p>
       <button class="btn" type="button" id="lookalike">Show independents like Minerva</button>`;
     $("#lookalike").addEventListener("click", () => {
-      Object.assign(S, defaults(), { groups: ["Independent"], res: "", sort: "score", dir: -1, rankby: "score" });
+      Object.assign(S, defaults(), { groups: ["Independent"], res: "", sort: "score", dir: -1 });
       save(); syncControls(); render();
       document.querySelector("#tbl").scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -722,19 +737,22 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
   }
 
   function syncControls() {
-    $("#q").value = S.q; $("#model").value = S.model; $("#vol").value = S.vol; $("#res").value = S.res; $("#rankby").value = S.rankby;
+    $("#q").value = S.q; $("#model").value = S.model; $("#vol").value = S.vol; $("#res").value = S.res; $("#rankby").value = S.sort;
   }
 
   function render() {
     const list = filtered();
-    const rk = ranks(list);
+    if (!colBy(S.sort)) { S.sort = "score"; S.dir = -1; }
+    const sorted = list.slice().sort(sorter(S.sort, S.dir));
+    const rk = ranks(sorted);
     chips($("#stateChips"), STATES.map((s) => [s, `${s} ${rows.filter((r) => r.st === s).length}`]), "states");
     chips($("#groupChips"), GROUPS.map(([g]) => [g, g]), "groups", (v, l) => `<span class="gdot" style="--c:var(${GCOLOR[v]})"></span>${esc(l)}`);
     chips($("#svcChips"), D.services.map(([k, l]) => [k, l]), "svcs");
     renderMatrix();
     renderHead();
-    renderTable(list, rk);
-    const rkName = RANKBY.find((x) => x[0] === S.rankby)[1].toLowerCase();
+    renderTable(sorted, rk);
+    $("#rankby").value = S.sort;
+    const rkName = `${sortLabel().toLowerCase()}, ${TEXT_COLS.includes(S.sort) ? (S.dir > 0 ? "A to Z" : "Z to A") : S.dir > 0 ? "lowest first" : "highest first"}`;
     $("#count").textContent = `${list.length} of ${rows.length} clinics shown · ranked by ${rkName} · click a row for the full profile`;
   }
 
@@ -745,8 +763,8 @@ svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
     syncControls();
     $("#q").addEventListener("input", (e) => { S.q = e.target.value; save(); render(); });
     for (const id of ["model", "vol", "res"]) $("#" + id).addEventListener("change", (e) => { S[id] = e.target.value; save(); render(); });
-    $("#rankby").addEventListener("change", (e) => { S.rankby = e.target.value; S.sort = S.rankby; S.dir = -1; save(); render(); });
-    $("#reset").addEventListener("click", () => { const keep = { sort: S.sort, dir: S.dir, rankby: S.rankby }; S = Object.assign(defaults(), keep); save(); syncControls(); render(); });
+    $("#rankby").addEventListener("change", (e) => { S.sort = e.target.value; S.dir = TEXT_COLS.includes(S.sort) ? 1 : -1; save(); render(); });
+    $("#reset").addEventListener("click", () => { const keep = { sort: S.sort, dir: S.dir }; S = Object.assign(defaults(), keep); save(); syncControls(); render(); });
     $("#wgrid").innerHTML = WEIGHTS.map((w) => `
       <div class="field"><label class="lab" for="w-${w.k}"><span>${w.label}</span><span class="num" id="wv-${w.k}">${W[w.k]}</span></label>
       <input type="range" id="w-${w.k}" min="0" max="100" step="5" value="${W[w.k]}"><p>${w.help}</p></div>`).join("") +
