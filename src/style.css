@@ -1198,7 +1198,8 @@ li {
     display: none;
   }
   .directoryTable td:nth-child(3),
-  .directoryTable td:nth-child(4) {
+  .directoryTable td:nth-child(4),
+  .directoryTable td:nth-child(5) {
     grid-column: 1/-1;
   }
   .directoryTable td:nth-child(3)::before {
@@ -1461,5 +1462,127 @@ li {
   }
   html {
     scroll-padding-top: 90px;
+  }
+}
+.rankName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rankName .rank {
+  flex: none;
+  text-align: center;
+  min-width: 42px;
+}
+.facts {
+  grid-template-columns: 1.5fr 1fr;
+  align-items: start;
+}
+.facts b {
+  margin-bottom: 3px;
+}
+.feeNote {
+  margin: 9px 0;
+}
+.feeGuide {
+  background: var(--paper);
+  border-radius: 10px;
+  margin: 12px 0 18px;
+  padding: 14px;
+}
+.feeGuide .between {
+  margin-bottom: 7px;
+}
+.feeHelp {
+  margin: 0 0 16px;
+  border: none;
+}
+.feeHelp summary {
+  padding: 0;
+  font-size: 13px;
+}
+.feeHelp p {
+  font-size: 13px;
+}
+.directoryTable .feeCell {
+  font-size: 13px;
+}
+.directoryTable td:has(.name) {
+  width: 28%;
+}
+.directoryTable td:nth-child(2) {
+  width: 18%;
+}
+@media (max-width: 1120px) {
+  .directoryTable td,
+  .directoryTable th {
+    padding-inline: 10px;
+  }
+  .directoryTable .track {
+    display: none;
+  }
+  .directoryTable .value {
+    min-width: 0;
+  }
+}
+@media (max-width: 760px) {
+  .directoryTable .track {
+    display: block;
+  }
+  .directoryTable td:nth-child(n) {
+    width: auto;
+    padding: 0;
+  }
+  .directoryTable td:first-child {
+    grid-column: 1;
+  }
+  .directoryTable td:last-child {
+    grid-column: 2;
+  }
+  .feeCell::before {
+    content: 'IVF estimate ';
+    color: var(--sub);
+  }
+  .feeCell span {
+    font-weight: 640;
+  }
+  .feeCell small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .field select,
+  .field input,
+  textarea,
+  input {
+    font-size: 16px;
+  }
+  .rankName {
+    align-items: start;
+    gap: 6px;
+  }
+  .rankName .rank {
+    min-width: 34px;
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+}
+
+.filtered:after {
+  content: '';
+  background: var(--blue);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+@media (min-width: 1121px) {
+  .directoryTable th,
+  .directoryTable td {
+    padding-inline: 14px;
+  }
+  .directoryTable .feeCell {
+    min-width: 152px;
+  }
+  .directoryTable td:nth-child(2) {
+    width: 16%;
   }
 }

@@ -35,8 +35,6 @@ function questions(c) {
     q.push(
       'Can I have a written estimate including medication, hospital fees, storage and any rebates?',
     )
-  if (days(c) == null || work[c.r]?.treatment !== P.treatment)
-    q.push('When could I see a specialist and when could treatment start?')
   if (P.prior === 'repeat') q.push('Who would review the previous cycle, and what might change?')
   const s = scenario()
   if (!s || !c.m[s.k] || c.m[s.k].n < 100)
@@ -68,7 +66,7 @@ ${select(
   P.prior,
   'wide',
 )}
-<label class="field wide">Maximum out-of-pocket cost (AUD)<input id="budget" type="number" min="0" step="any" placeholder="Optional" value="${esc(P.budget)}"></label></div>
+<label class="field wide">Cycle budget (AUD)<input id="budget" type="number" min="0" step="any" placeholder="Optional" value="${esc(P.budget)}"></label></div>
 <details ${P.services.length ? 'open' : ''}><summary>Other required services (${P.services.length})</summary>${services(P.services, 'psvc')}</details>
 <p>Distances are straight lines from an approximate postcode centre. This search clears on reload.</p></section>
 <section class="results"><div class="between"><h2 id="resultCount">Matching clinics</h2>
@@ -76,9 +74,9 @@ ${select(
   'Rank by',
   'P.order',
   [
+    ['rate', 'Outcome rank'],
     ['distance', 'Nearest'],
-    ['cost', 'Lowest quote'],
-    ['wait', 'Earliest visit'],
+    ['cost', 'Lowest estimate'],
     ['name', 'Clinic name'],
   ],
   P.order,
@@ -104,13 +102,13 @@ function patientResults() {
     .map((c) => ({
       c,
       distance: near(c, origin),
-      cost: work[c.r]?.treatment === P.treatment ? total(c) : null,
-      wait: work[c.r]?.treatment === P.treatment ? days(c) : null,
+      fee: price(c, P.treatment, true),
+      rate: s && c.m[s.k]?.n >= 100 ? c.m[s.k].b[s.i][0] : null,
     }))
-    .filter(({ c, distance, cost }) => {
+    .filter(({ c, distance, fee }) => {
       if (
         (origin && P.radius && distance > +P.radius) ||
-        (P.budget !== '' && cost != null && cost > Number(P.budget))
+        (P.budget !== '' && fee.low != null && fee.low > Number(P.budget))
       )
         return false
       if (!c.sv) {
@@ -119,18 +117,52 @@ function patientResults() {
       }
       return required().every((k) => c.sv.includes(k))
     })
-  const metric = P.order,
-    sortLabel = { distance: 'distance', cost: 'quoted total', wait: 'wait time' }
+  const metric = P.order
+  const score = (r) =>
+    ({
+      rate: r.rate,
+      distance: r.distance == null ? null : -r.distance,
+      cost: r.fee.low == null ? null : -r.fee.low,
+    })[metric]
+  const ranks = ranksFor(matches, score)
   matches.sort(
-    (a, b) =>
-      (P.budget !== '' ? Number(a.cost == null) - Number(b.cost == null) : 0) ||
-      (a[metric] ?? Infinity) - (b[metric] ?? Infinity) ||
-      a.c.name.localeCompare(b.c.name),
+    (a, b) => (score(b) ?? -Infinity) - (score(a) ?? -Infinity) || a.c.name.localeCompare(b.c.name),
   )
-  const ranking = metric !== 'name' && matches.some((r) => r[metric] != null)
   $('#resultCount').textContent =
     matches.length + ' service match' + (matches.length === 1 ? '' : 'es')
-  out.innerHTML = `<p class="explain">${metric === 'distance' && !origin ? 'Enter a postcode to rank by distance. ' : metric !== 'name' && !ranking ? 'Add ' + sortLabel[metric] + ' details to a clinic profile to rank these results. ' : ''}${!ranking ? 'Clinics appear in alphabetical order. ' : ''}${P.budget !== '' ? 'Confirmed quotes within budget come first. Check unknown prices with the clinic. ' : ''}${unknown ? unknown + (unknown === 1 ? ' site omitted' : ' sites omitted') + ' because services are unknown. ' : ''}${s ? measures[s.k][0] + ', ' + measures[s.k][1][s.i].toLowerCase() + ' (' + measures[s.k][2] + '). These are clinic-wide figures. ' + caution : 'Choose an age and IVF or ICSI to see general IVF outcomes where available. No matching outcome is inferred for other services or ages 43 and over.'}</p>`
+  const explain = []
+  if (metric === 'rate') {
+    if (!s)
+      explain.push('No matching age-specific outcome for this search. Results are alphabetical.')
+    else
+      explain.push(
+        'Highest rate first. Ranks require at least 100 observations across ages and two eligible clinics.',
+      )
+  }
+  if (metric === 'distance' && !origin) explain.push('Enter a postcode for distance ranking.')
+  if (metric === 'cost')
+    explain.push(
+      'Lowest estimate first, using the lower end of each range. Check inclusions before comparing.',
+    )
+  if (P.budget !== '')
+    explain.push('Unknown prices and ranges that overlap your budget remain visible.')
+  if (unknown)
+    explain.push(
+      unknown +
+        (unknown === 1 ? ' site omitted' : ' sites omitted') +
+        ' because services are unknown.',
+    )
+  if (s)
+    explain.push(
+      measures[s.k][0] +
+        ', ' +
+        measures[s.k][1][s.i].toLowerCase() +
+        ' (' +
+        measures[s.k][2] +
+        '). ' +
+        caution,
+    )
+  out.innerHTML = `<p class="explain">${explain.join(' ')}</p><details class="feeHelp"><summary>How to read the fees</summary><p>${feeNotice()} We exclude older 2025 figures from price ranking and budget filters.</p></details>`
   if (!matches.length) {
     out.innerHTML += empty(
       'No clinic meets all these criteria. Widen the radius or remove a service.',
@@ -139,17 +171,23 @@ function patientResults() {
     return
   }
   out.innerHTML += matches
-    .map(({ c, distance, cost, wait: w }, idx) => {
+    .map((r) => {
+      const { c, distance, fee } = r
       const m = s && c.m[s.k],
         band = m?.b[s.i],
         nat = s && national.m[s.k][s.i]
-      return `<article class="panel result"><div class="between"><div class="row">${ranking && matches[idx][metric] != null ? `<span class="rank">${1 + matches.slice(0, idx).filter((r) => r[metric] != null && (r[metric] !== matches[idx][metric] || (P.budget !== '' && (r.cost == null) !== (cost == null)))).length}</span>` : ''}${clinicName(c)}</div><div class="row">${addCompare(c)}${bookmark(c)}</div></div>
+      const note =
+        fee.low == null || fee.high == null || fee.high > +P.budget
+          ? 'Verify cost'
+          : 'Estimate within budget'
+      return `<article class="panel result"><div class="between"><div class="row">${ranks.has(r) ? `<span class="rank">#${ranks.get(r)}</span>` : ''}${clinicName(c)}</div><div class="row">${addCompare(c)}${bookmark(c)}</div></div>
 <p class="match">${I('Check')} Lists ${required()
         .map((k) => esc(treatmentNames.get(k)))
         .join(
           ', ',
-        )}${distance != null ? ' • ' + esc(km(distance)) + ' away' : ''}${P.budget !== '' ? (cost == null ? ' • Verify cost' : ' • Within budget') : ''}</p>
-<div class="facts"><div>Out of pocket<b>${fmt(cost)}</b></div><div>First appointment<b>${w == null ? 'Unknown' : wait(c)}</b></div>${s ? `<div>Published rate<b>${pct(band?.[0])}</b></div>` : ''}</div>
+        )}${distance != null ? ' • ' + esc(km(distance)) + ' away' : ''}${P.budget !== '' ? ' • ' + note : ''}</p>
+<div class="facts"><div>${fee.own ? 'Saved quote' : 'Out-of-pocket estimate'}<b>${fee.text}</b><small>${feeSource(fee)}</small></div>${s ? `<div>Published rate<b>${pct(band?.[0])}</b>${band && m.n < 100 ? '<small>Unranked, small sample</small>' : ''}</div>` : ''}</div>
+${fee.source ? `<small class="feeNote">${esc(fee.source.note)}</small>` : ''}
 ${band ? `<div class="patientplot">${plot(band, nat)}<small>Likely range ${bandText(band)}. National ${pct(nat)}. Total sample ${m.n} across ages.${m.n < 100 ? ' Small sample.' : ''}</small></div>` : ''}
 <div class="between actions">${btn('questions', 'Questions to ask', 'ClipboardList', c.r, 'link')}${btn('worksheet', 'Review quote', 'FileText', c.r, 'subtle')}</div></article>`
     })

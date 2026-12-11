@@ -11,6 +11,7 @@ function about() {
 <h3>Access and notes</h3><p>Anyone with the link can open this site. We ask search engines to leave it out of results. Use fictional scenarios and keep identifying health details out of the notes. This browser stores your shortlist and worksheets. A shared shortlist contains clinic selections and statuses. Notes are optional. Worksheets stay here.</p>
 <h3>Where the figures come from</h3><p>We downloaded the clinic data on 11 December 2026 from ${webLink('https://yourivfsuccess.com.au/clinics', 'YourIVFSuccess')}, run by UNSW's National Perinatal Epidemiology and Statistics Unit using ANZARD data. Clinics report their services. Check availability with each site. Review ${webLink('https://yourivfsuccess.com.au/terms', 'UNSW’s terms')} and confirm written permission for reuse and distribution.</p>
 <p>Births per attempt and per embryo use ${years.measure3Year} data. Retrieval measures follow eggs collected in ${years.measure1Year1} through transfers in ${years.measure1Year2}. Pregnancies and practice figures use ${years.measure5Year} data.</p>
+<h3>Fees</h3><p>${feeNotice()} We found IVF estimates for ${schedules.size} of ${rows.length} sites, including group schedules. Check the linked source and ask the clinic about extras. Estimates dated 2025 are shown for reference only.</p>
 <h3>Reading the charts</h3>${legend()}<p>The dot is the published rate. The bar shows the source's lower and upper bounds. A wide bar means more uncertainty. The national rate uses patient data. The group median gives each clinic equal weight.</p>
 <p>Rank counts how many eligible sites reported a higher rate, plus one. Ties share a rank. ${minNote} ${caution} Discuss treatment with a qualified clinician.</p>
 <h3>Ownership and fees</h3><p>${D.ownersNote}</p><p>We count clinic locations. A group’s share of sites can differ from its share of patients. The model label gives no guarantee about price.</p>
@@ -30,7 +31,7 @@ function profile(c) {
 ${m ? `<p>${esc(m.note)} ${webLink(m.src, 'Ownership source')} (${esc(m.conf)} confidence)</p>` : ''}
 <div class="row">${webLink(c.web, 'Clinic website')}${webLink('https://yourivfsuccess.com.au/clinics/' + c.r, 'YourIVFSuccess')}</div>
 <h3>Listed services</h3><p>${c.sv?.map((k) => esc(treatmentNames.get(k))).join(', ') || 'No service list published.'}</p></section>
-<section><h3>Consultation research</h3><p>Quoted total ${fmt(total(c))}. First appointment ${wait(c)}.</p><div class="row">${btn('worksheet', 'Quote and notes', 'FileText', c.r)}${btn('questions', 'Questions to ask', 'ClipboardList', c.r)}</div></section>
+<section><h3>Published out-of-pocket fees</h3>${feeGuide(c)}${total(c) != null ? '<p>Your ' + esc(treatmentNames.get(work[c.r].treatment)) + ' quote is ' + fmt(total(c)) + '.</p>' : ''}<div class="row">${btn('worksheet', 'Quote and notes', 'FileText', c.r)}${btn('questions', 'Questions to ask', 'ClipboardList', c.r)}</div></section>
 <section><h3>Nearby alternatives</h3><p>Nearest sites that list ${esc(treatmentNames.get(P.treatment))} and any other selected services.</p>
 ${
   rows
@@ -66,12 +67,12 @@ function worksheet(c) {
   const w = work[c.r] || {}
   panel(
     c.name,
-    `<form id="worksheet" data-id="${c.r}"><h3>Compare a single cycle (AUD)</h3>
+    `<h3>Published out-of-pocket fees</h3>${feeGuide(c)}<form id="worksheet" data-id="${c.r}"><h3>Compare a single cycle (AUD)</h3>
 ${select('Quoted treatment', 'quoteTreatment', D.services, w.treatment || P.treatment, 'quoteTreatment').replace('data-key="quoteTreatment"', 'name="treatment"')}
 <p>Enter out-of-pocket amounts for the same treatment at each clinic. Use 0 for an included item. Leave an unknown fee blank.</p>
 ${moneyParts.map(([k, l]) => `<label class="fee">${l}<input type="number" step="0.01" min="0" name="${k}" value="${esc(w[k])}" placeholder="Unknown"></label>`).join('')}
 <div class="between ruler">Estimated total <strong id="sum">${fmt(total(c))}</strong></div>
-<div class="fields"><label class="field">Days to first appointment<input type="number" min="0" step="1" name="days" value="${esc(w.days)}"></label>
+<div class="fields">
 <label class="field">Date checked<input type="date" name="date" value="${esc(w.date)}"></label>
 <label class="field wide">Specialist or team<input name="specialist" maxlength="150" value="${esc(w.specialist)}"></label>
 <label class="field wide">Experience and quote source<textarea name="experience" maxlength="2000" placeholder="Communication, continuity of care, fee exclusions">${esc(w.experience)}</textarea></label></div>
@@ -141,7 +142,7 @@ function shortlist() {
             (
               c,
             ) => `<article class="panel note"><div><div class="row">${clinicName(c)}${addCompare(c)}${bookmark(c)}</div>
-<p>${esc(c.g)}. Quote ${fmt(total(c))}. Wait ${wait(c)}.</p>
+<p>${esc(c.g)}. IVF estimate ${price(c).text}. ${total(c) != null ? 'Saved quote ' + fmt(total(c)) + '.' : ''}</p>
 <div class="row">${btn('worksheet', 'Quote and notes', 'FileText', c.r, 'subtle')}${btn('bench', 'Benchmark', 'ChartColumn', c.r, 'link')}</div></div>
 <div>${select('Status', 'status.' + c.r, Object.entries(status), list[c.r].s, 'inline')}
 <textarea aria-label="Notes for ${esc(c.name)}" maxlength="4000" data-note="${c.r}" placeholder="Research notes and next steps">${esc(list[c.r].n)}</textarea></div></article>`,

@@ -9,7 +9,13 @@ const esc = (s) =>
 const I = (k) => icons[k] || '',
   pct = (v) => (v == null ? 'Unavailable' : v.toFixed(1) + '%'),
   fmt = (n) =>
-    n == null ? 'Unknown' : '$' + Number(n).toLocaleString('en-AU', { maximumFractionDigits: 2 })
+    n == null
+      ? 'Unknown'
+      : '$' +
+        Number(n).toLocaleString('en-AU', {
+          minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2,
+          maximumFractionDigits: 2,
+        })
 function load(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem('ivfl:' + key)) ?? fallback
@@ -118,20 +124,20 @@ const marketDefaults = () => ({
   svc: [],
   result: '',
   saved: '',
-  sort: 'name',
-  dir: 1,
+  sort: 'rate',
+  dir: -1,
   age: 0,
   min: 100,
 })
-let M = { ...marketDefaults(), ...load('market2', {}) }
-let B = { metric: '3', age: 0, peer: 'all', min: 100, sort: 'rate', ...load('bench2', {}) }
+let M = { ...marketDefaults(), ...load('market2', {}), sort: 'rate', dir: -1 }
+let B = { metric: '3', age: 0, peer: 'all', min: 100, ...load('bench2', {}), sort: 'rate' }
 const patientDefaults = () => ({
   pc: '',
   radius: '50',
-  age: '',
+  age: '0',
   treatment: 'hasIvf',
   prior: '',
-  order: 'distance',
+  order: 'rate',
   budget: '',
   services: [],
 })
@@ -237,13 +243,25 @@ function exportClinics(cs, notes = false) {
   }
   head.push(...[...practice, ...patientMix].map(([l]) => l + ' %'))
   cs.forEach((c, i) => lines[i].push(...[...practice, ...patientMix].map(([, k]) => c.mix?.[k])))
+  head.push(
+    'Published IVF estimate AUD',
+    'Fee basis',
+    'Schedule date',
+    'Fee source',
+    'Source checked',
+    'Fee notes',
+  )
+  cs.forEach((c, i) => {
+    const p = price(c),
+      s = p.source
+    lines[i].push(s ? p.text : '', p.label, s?.date, s?.url, s ? fees.checked : '', s?.note)
+  })
   if (notes) {
     head.push(
       'Status',
       'Notes',
       'Quoted treatment',
       'Estimated total AUD',
-      'Days to appointment',
       'Checked',
       'Experience',
       'Specialist',
@@ -255,7 +273,6 @@ function exportClinics(cs, notes = false) {
         list[c.r].n,
         new Map(D.services).get(w.treatment),
         total(c),
-        w.days,
         w.date,
         w.experience,
         w.specialist,

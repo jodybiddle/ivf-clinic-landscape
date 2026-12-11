@@ -18,11 +18,12 @@ parts = {
     "LOGO": read("icon.svg"),
     "ICON": encoded("icon.svg"),
     "STYLE": read("src/style.css"),
-    "SCRIPT": "\n".join(read(f"src/{name}.js") for name in ("core", "market", "compare", "patient", "research", "app")),
+    "SCRIPT": "\n".join(read(f"src/{name}.js") for name in ("core", "fees", "market", "compare", "patient", "research", "app")),
     "BODYFONT": encoded("assets/public-sans.woff2"),
     "DISPLAYFONT": encoded("assets/plus-jakarta-sans.woff2"),
     "LICENSE": "\n".join(p.read_text() for p in sorted((ROOT / "assets").glob("*-LICENSE.txt"))),
     "DATA": payload("data.json"),
+    "FEES": payload("fees.json"),
     **{key.upper(): payload(f"assets/{key}.json") for key in ("icons", "postcodes", "states")},
 }
 for key, value in parts.items():

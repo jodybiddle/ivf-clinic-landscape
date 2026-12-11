@@ -60,14 +60,18 @@ function go(v) {
   else location.hash = v
 }
 const close = () => sheet.close()
-function setCompare(id) {
+function setCompare(id, fromPicker = false) {
   interval = null
   if (!cmp.includes(id) && cmp.length === 4) {
     toast('Remove one clinic to compare another.')
     return
   }
   cmp = toggle(cmp, id)
-  render()
+  if (fromPicker) {
+    save('compare', cmp)
+    benchmark(true)
+    tray()
+  } else render()
   if (sheet.open) profile(byId.get(sheet.dataset.clinic || id))
 }
 function addMark(c) {
@@ -92,7 +96,8 @@ function showSelection() {
 function changeSort(key) {
   M.dir = M.sort === key ? -M.dir : ['name', 'g'].includes(key) ? 1 : -1
   M.sort = key
-  render()
+  save('market2', M)
+  marketTable()
 }
 const actions = {
   about,
@@ -267,7 +272,7 @@ document.addEventListener('change', (e) => {
   if (!key) return
   if (key !== 'B.sort') interval = null
   if (key === 'add') {
-    if (t.value) setCompare(t.value)
+    if (t.value) setCompare(t.value, true)
     return
   }
   if (key === 'M.sort') {
@@ -284,8 +289,16 @@ document.addEventListener('change', (e) => {
   const obj = { B, M, P }[scope]
   obj[k] = typeof obj[k] === 'number' ? Number(t.value) : t.value
   if (key === 'B.metric' && B.age >= measures[B.metric][1].length) B.age = 1
-  render()
-  document.querySelector('[data-key="' + key + '"]')?.focus({ preventScroll: true })
+  // Keep native selects mounted. Moving focus to a replacement can reopen the iOS picker.
+  if (scope === 'P') patientResults()
+  if (scope === 'M') {
+    save('market2', M)
+    refreshMarket()
+  }
+  if (scope === 'B') {
+    save('bench2', B)
+    benchmark(true)
+  }
 })
 document.addEventListener('input', (e) => {
   const t = e.target

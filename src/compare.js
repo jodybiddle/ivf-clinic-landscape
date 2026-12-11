@@ -70,11 +70,8 @@ const total = (c) =>
   moneyParts.every(([k]) => work[c.r]?.[k] != null && work[c.r][k] !== '')
     ? moneyParts.reduce((a, [k]) => a + Number(work[c.r][k]), 0)
     : null
-const days = (c) =>
-  work[c.r]?.days !== '' && work[c.r]?.days != null ? Number(work[c.r].days) : null
-const wait = (c) => (days(c) == null ? 'Unknown' : days(c) + ' days')
 function comparison(sorted, eligible, mid) {
-  const cs = chosen(),
+  const cs = sorted.filter((row) => cmp.includes(row.c.r)).map((row) => row.c),
     k = B.metric,
     a = B.age
   if (!cs.length) return ''
@@ -108,9 +105,17 @@ function comparison(sorted, eligible, mid) {
           : 'Unavailable',
     ],
     ['Owner', (c) => esc(c.g)],
+    ...[...new Set(['hasIvf', P.treatment])]
+      .filter((k) => feeLabels[k])
+      .map((k) => [
+        'Published ' + feeLabels[k] + ' estimate',
+        (c) => {
+          const p = price(c, k)
+          return `<b>${p.text}</b><small>${feeSource(p)}</small>`
+        },
+      ]),
     ['Quoted treatment', (c) => esc(treatmentNames.get(work[c.r]?.treatment) || 'Unknown')],
     ['Quoted total', (c) => fmt(total(c))],
-    ['First appointment', wait],
     ['Quote checked', (c) => esc(work[c.r]?.date || 'Unknown')],
     ['Specialist', (c) => esc(work[c.r]?.specialist || 'Unknown')],
     ['Experience notes', (c) => esc(work[c.r]?.experience || 'None')],
@@ -125,7 +130,7 @@ ${[3, 1, 2, 4, 5].map((t) => measures[t][1].map((age, i) => line(measures[t][0] 
 ${D.services.map(([key, label]) => line(label, (c) => (c.sv ? (c.sv.includes(key) ? 'Listed' : 'Unlisted') : 'Unknown'))).join('')}
 ${patientMix.map(([label, key]) => line(label, (c) => pct(c.mix?.[key]))).join('')}</tbody></table></div></details></section>`
 }
-function benchmark() {
+function benchmark(update = false) {
   if (!cmp.length && ['size', 'owner'].includes(B.peer)) B.peer = 'all'
   const { sorted, eligible } = benchmarkRows(),
     [label, ages, year] = measures[B.metric],
@@ -140,13 +145,14 @@ function benchmark() {
   const mid = vals.length
     ? (vals[Math.floor((vals.length - 1) / 2)] + vals[Math.floor(vals.length / 2)]) / 2
     : null
-  main.innerHTML =
-    title(
-      'Benchmark clinics',
-      'Compare one outcome at a time. ' + caution,
-      btn('benchCsv', 'Export results', 'Download'),
-    ) +
-    `<section class="panel bcontrols"><div class="fields">
+  if (!update)
+    main.innerHTML =
+      title(
+        'Benchmark clinics',
+        'Compare one outcome at a time. ' + caution,
+        btn('benchCsv', 'Export results', 'Download'),
+      ) +
+      `<section class="panel bcontrols"><div class="fields">
 ${select(
   'Outcome',
   'B.metric',
@@ -169,28 +175,52 @@ ${select(
     ['market', 'Filtered directory'],
     ...(cmp.length
       ? [
-          ['owner', 'First clinic’s owner'],
-          ['size', 'First clinic’s size'],
+          ['owner', 'First added clinic’s owner'],
+          ['size', 'First added clinic’s size'],
         ]
       : []),
   ],
   B.peer,
 )}
 ${select('Minimum sample', 'B.min', baseOpts, B.min)}</div><div class="between">${picker()}${legend()}</div></section>
-${comparison(sorted, eligible, mid)}
-<section class="panel benchmark"><div class="panelhead"><div><h2>${label}</h2><p>${ages[B.age]} in ${year}. ${eligible.length} clinics meet the minimum.</p></div>
+<div id="sideSlot"></div>
+<section class="panel benchmark"><div class="panelhead"><div id="measureTitle"></div>
 ${select(
   'Sort by',
   'B.sort',
   [
-    ['rate', 'Reported rate'],
+    ['rate', 'Rank'],
     ['size', 'Sample size'],
     ['name', 'Clinic name'],
   ],
   B.sort,
   'inline',
 )}</div>
-${distribution(eligible, nat, mid)}
+<div id="benchRows"></div></section>`
+  if (update) {
+    const age = $('[data-key="B.age"]')
+    if (age.options.length !== ages.length)
+      age.innerHTML = ages.map((a, i) => opt(i, a, B.age)).join('')
+    age.value = String(B.age)
+    const peer = $('[data-key="B.peer"]')
+    if (cmp.length && !peer.querySelector('[value="owner"]')) {
+      peer.add(new Option('First added clinic’s owner', 'owner'))
+      peer.add(new Option('First added clinic’s size', 'size'))
+    }
+    const pickerEl = $('[data-key="add"]')
+    if (pickerEl.value) {
+      pickerEl.selectedOptions[0].remove()
+      pickerEl.value = ''
+      if (cmp.length === 4) {
+        pickerEl.options[0].text = '4 clinics selected'
+        pickerEl.disabled = true
+      }
+    }
+  }
+  $('#sideSlot').innerHTML = comparison(sorted, eligible, mid)
+  $('#measureTitle').innerHTML =
+    `<h2>${label}</h2><p>${ages[B.age]} in ${year}. ${eligible.length} clinics meet the minimum.</p>`
+  $('#benchRows').innerHTML = `${distribution(eligible, nat, mid)}
 <div class="context row">${interval == null ? (eligible.length ? 'Select a bar to see clinics in that range.' : 'No clinics meet this minimum.') : ''}<span>Close results can change order by chance.</span>${interval == null ? '' : btn('interval', 'Clear ' + interval * 5 + '–' + (interval + 1) * 5 + '% filter', 'X', interval, 'link')}${btn('method', 'How rankings work', 'CircleHelp', '', 'link')}</div>
 ${
   shown.length
@@ -200,7 +230,7 @@ ${shown.map(({ c, band, m, rate, rank, reason }) => `<tr class="${cmp.includes(c
         'There are no clinics in this group. Try a wider selection.',
         btn('allPeers', 'Use Australia'),
       )
-}</section>`
+}`
 }
 function benchCsv() {
   const { sorted } = benchmarkRows(),

@@ -14,8 +14,14 @@ The shortlist, worksheets, market filters and benchmark settings live in the bro
 
 - [Market](https://jodybiddle.github.io/ivf-clinic-landscape/#market) counts clinic locations. Select a region or owner to filter the directory. The matrix shows both together. Directory filters narrow the rows and CSV.
 - [Benchmark](https://jodybiddle.github.io/ivf-clinic-landscape/#benchmark) ranks one measure and age band at a time. The sample threshold applies to every clinic, including selected sites. The source supplies a total sample per measure across ages. Rank is one plus the number of eligible clinics with higher rates. Ties share a rank. A group needs two eligible sites to show ranks. The histogram filters rows and keeps the original ranks. Export includes the full group and selected sites.
-- [Patient view](https://jodybiddle.github.io/ivf-clinic-landscape/#patient) uses listed services, straight-line distance, and any manually entered quotes or waits for the selected treatment. Postcode centres are estimates. Unknown costs remain visible for confirmation. Outcome figures describe groups. Patient mix and treatment choices can differ.
+- [Patient view](https://jodybiddle.github.io/ivf-clinic-landscape/#patient) defaults to outcome rank within the selected age group and treatment scenario. It uses listed services, straight-line distance and published fee estimates. A saved, complete quote for the selected treatment takes priority. Postcode centres are estimates. Unknown costs remain visible for confirmation. Outcome figures describe groups. Patient mix and treatment choices can differ.
 - [Shortlist](https://jodybiddle.github.io/ivf-clinic-landscape/#shortlist) holds notes and follow-up status. A clinic has one worksheet at a time. Record the same treatment and fee assumptions when comparing quotes.
+
+## Pricing
+
+The fee snapshot in [fees.json](fees.json) covers 86 of the 98 sites. Each record identifies the clinics, the source URL and any assumptions. We checked the links and schedules on 12 December 2026. Prices are estimates in Australian dollars. A shared schedule may apply to multiple clinics. Confirm the price at the specific site. The other 12 sites need an individual quote.
+
+The budget filter uses the low end of a range. It keeps unknowns and overlapping ranges visible. We show schedules dated 2025 for context and exclude them from price sorting and budget calculations. The two calculated estimates combine line items from the linked fee schedules. The Connect IVF calculation includes $700 lab processing, $1,250 egg collection, $300 anaesthesia, $900 transfer and $150 estimated medication. Coastal IVF adds a $750 establishment fee to the management fee after rebates. Published inclusions vary.
 
 ## Sources
 

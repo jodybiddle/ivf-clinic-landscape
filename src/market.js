@@ -61,7 +61,7 @@ const marketSorts = {
   name: 'Clinic',
   g: 'Owner',
   vol: 'Cycles per year',
-  rate: 'Births per attempt',
+  rate: 'Outcome rank',
   est: 'Year opened',
   services: 'Services',
   older: 'Age 40+',
@@ -80,7 +80,7 @@ function marketRows() {
   )
   const get = (c) =>
     ({
-      rate: c.m[3]?.n >= M.min ? c.m[3].b[M.age][0] : null,
+      rate: marketRate(c),
       vol: c.vr,
       services: c.sv?.length,
       older: c.mix?.age4044 == null ? null : c.mix.age4044 + (c.mix.ageOver44 || 0),
@@ -97,6 +97,9 @@ function marketRows() {
         : M.dir * (typeof x === 'string' ? x.localeCompare(y) : x - y)
   })
 }
+function marketRate(c) {
+  return c.m[3]?.n >= M.min ? c.m[3].b[M.age][0] : null
+}
 function market() {
   main.innerHTML =
     title(
@@ -104,11 +107,10 @@ function market() {
       `${rows.length} sites across 8 states and territories. Select a region or owner to explore the directory.`,
       btn('export', 'Export CSV', 'Download'),
     ) +
-    `<div class="overview"><section class="panel map"><div class="panelhead"><h2>Clinic locations</h2>${M.st || M.g ? btn('unmap', 'Clear selection', 'RotateCcw', '', 'link') : '<span class="mapkey"><i></i>Clinic site</span>'}</div>${atlas()}</section>
-<section class="panel ownership"><div class="panelhead"><h2>Ownership${M.st && !matrix ? ' in ' + M.st : ''}</h2>${btn('matrix', matrix ? 'Show bars' : 'By state', matrix ? 'ChartBar' : 'Table2', '', 'subtle')}</div>${matrix ? crossTab() : ownership()}</section></div>
+    `<div class="overview"></div>
 <section class="panel directory" id="directory"><div class="panelhead"><h2>Clinic directory <span class="count" id="count"></span></h2>
 <div class="row tools"><label class="search">${I('Search')}<input aria-label="Search clinics" placeholder="Clinic, suburb or postcode" id="query" value="${esc(M.q)}"></label>
-${btn('more', 'Filters' + (M.svc.length || M.vol || M.model || M.result || M.saved ? ' •' : ''), 'SlidersHorizontal', '', more ? 'active' : '')}
+${btn('more', 'Filters', 'SlidersHorizontal', '', more ? 'active' : '')}
 ${select(
   'Age',
   'M.age',
@@ -144,7 +146,13 @@ ${select(
 <h3>Must list all selected services</h3>${services(M.svc, 'msvc')}<p>${minNote}</p></div>`
     : ''
 }
-<div id="directoryRows"></div></section>`
+<div class="context row"><div id="marketInfo" class="row"></div>${select('Sort by', 'M.sort', Object.entries(marketSorts), M.sort, 'inline')}${iconBtn('direction', 'Reverse order', M.dir === 1 ? 'ArrowUp' : 'ArrowDown', '')}</div><div id="directoryRows"></div></section>`
+  refreshMarket()
+}
+function refreshMarket() {
+  $('.overview').innerHTML =
+    `<section class="panel map"><div class="panelhead"><h2>Clinic locations</h2>${M.st || M.g ? btn('unmap', 'Clear selection', 'RotateCcw', '', 'link') : '<span class="mapkey"><i></i>Clinic site</span>'}</div>${atlas()}</section>
+<section class="panel ownership"><div class="panelhead"><h2>Ownership${M.st && !matrix ? ' in ' + M.st : ''}</h2>${btn('matrix', matrix ? 'Show bars' : 'By state', matrix ? 'ChartBar' : 'Table2', '', 'subtle')}</div>${matrix ? crossTab() : ownership()}</section>`
   marketTable()
 }
 function marketTable() {
@@ -156,29 +164,35 @@ function marketTable() {
     (k) =>
       !['sort', 'dir', 'age', 'min'].includes(k) && String(M[k]) !== String(marketDefaults()[k]),
   )
-  $('#directoryRows').innerHTML = `<div class="context row">${[M.st, M.g, M.model, M.vol]
+  const ranks = ranksFor(cs, marketRate)
+  $('#directory [data-act="direction"]').innerHTML = I(M.dir === 1 ? 'ArrowUp' : 'ArrowDown')
+  $('#directory [data-act="more"]').classList.toggle(
+    'filtered',
+    Boolean(M.svc.length || M.vol || M.model || M.result || M.saved),
+  )
+  $('[data-key="M.sort"]').value = M.sort
+  $('#marketInfo').innerHTML = `${[M.st, M.g, M.model, M.vol]
     .filter(Boolean)
     .map((x) => `<b>${esc(x)}</b>`)
     .join('')}${filtered ? btn('reset', 'Clear filters', 'RotateCcw', '', 'link') : ''}
-<span>Births per attempt, ${ageBands[M.age].toLowerCase()} (${years.measure3Year}). National rate ${pct(national.m[3][M.age])}.</span>
-${select('Sort by', 'M.sort', Object.entries(marketSorts), M.sort, 'inline')}${iconBtn('direction', 'Reverse order', M.dir === 1 ? 'ArrowUp' : 'ArrowDown', '')}</div>
-${
-  cs.length
-    ? `<table class="directoryTable"><thead><tr>${sortHead('name')}${sortHead('g')}${sortHead('vol')}${sortHead('rate')}<th>Compare</th></tr></thead>
+<span>Births per attempt, ${ageBands[M.age].toLowerCase()} (${years.measure3Year}). National rate ${pct(national.m[3][M.age])}. Ranks use the filtered clinics.</span>`
+  $('#directoryRows').innerHTML = `${
+    cs.length
+      ? `<table class="directoryTable"><thead><tr>${sortHead('name')}${sortHead('g')}${sortHead('vol')}<th>IVF estimate</th>${sortHead('rate')}<th>Compare</th></tr></thead>
 <tbody>${cs
-        .map((c) => {
-          let m = c.m[3],
-            b = m?.b[M.age]
-          const extra = {
-            est: 'Opened ' + (c.est || 'year unknown'),
-            services: c.sv ? c.sv.length + ' services' : 'Services unknown',
-            older:
-              'Age 40+ ' +
-              pct(c.mix?.age4044 == null ? null : c.mix.age4044 + (c.mix.ageOver44 || 0)),
-          }[M.sort]
-          return `<tr><td>${clinicName(c)}${extra ? '<small>' + extra + '</small>' : ''}</td><td>${dot(c)}${esc(c.g)}</td><td>${esc(c.vol || 'Unknown')}</td><td><div class="value">${b ? pct(b[0]) : 'Unavailable'}${b && m.n >= M.min ? plot(b, national.m[3][M.age]) : b ? '<small>Small sample</small>' : ''}</div></td><td><div class="row">${addCompare(c)}${bookmark(c)}${iconBtn('profile', 'Open ' + c.name, 'ChevronRight', c.r)}</div></td></tr>`
-        })
-        .join('')}</tbody></table>`
-    : empty('No clinics match your filters.', btn('reset', 'Clear filters'))
-}`
+          .map((c) => {
+            let m = c.m[3],
+              b = m?.b[M.age]
+            const extra = {
+              est: 'Opened ' + (c.est || 'year unknown'),
+              services: c.sv ? c.sv.length + ' services' : 'Services unknown',
+              older:
+                'Age 40+ ' +
+                pct(c.mix?.age4044 == null ? null : c.mix.age4044 + (c.mix.ageOver44 || 0)),
+            }[M.sort]
+            return `<tr><td><div class="rankName">${ranks.has(c) ? `<span class="rank">#${ranks.get(c)}</span>` : ''}${clinicName(c)}</div>${extra ? '<small>' + extra + '</small>' : ''}</td><td>${dot(c)}${esc(c.g)}</td><td>${esc(c.vol || 'Unknown')}</td><td class="feeCell"><span>${price(c).text}</span><small>${price(c).label || ''}</small></td><td><div class="value">${b ? pct(b[0]) : 'Unavailable'}${b && m.n >= M.min ? plot(b, national.m[3][M.age]) : b ? '<small>Small sample</small>' : ''}</div></td><td><div class="row">${addCompare(c)}${bookmark(c)}${iconBtn('profile', 'Open ' + c.name, 'ChevronRight', c.r)}</div></td></tr>`
+          })
+          .join('')}</tbody></table>`
+      : empty('No clinics match your filters.', btn('reset', 'Clear filters'))
+  }`
 }
