@@ -137,6 +137,7 @@ const patientDefaults = () => ({
   age: '0',
   treatment: 'hasIvf',
   prior: '',
+  metric: 3,
   order: 'rate',
   budget: '',
   services: [],

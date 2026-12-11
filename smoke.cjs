@@ -72,6 +72,52 @@ async function test(browser) {
   await choose('B.sort', 'rate')
   await click('clearCmp')
   await open('patient')
+  // A history choice must not change the age-specific measure or any clinic's rank.
+  await $('#pc').fill('2022')
+  await choose('P.age', '2')
+  const patientMinerva = $('.result').filter({ hasText: 'Minerva Fertility' })
+  const order = () =>
+    $('.result').evaluateAll((cards) =>
+      cards.map((el) => [
+        el.querySelector('.name').dataset.id,
+        el.querySelector('.rank')?.textContent,
+      ]),
+    )
+  const baseline = await order()
+  assert.equal(baseline.length, 22)
+  assert.equal(await $('.result .rank').count(), 19)
+  assert.deepEqual(baseline[0], ['244', '#1'])
+  assert.equal(await $('.outcomeContext').count(), 0)
+  for (const [prior, label] of [
+    ['first', 'first-ever egg retrieval'],
+    ['repeat', 'complete egg retrieval'],
+  ]) {
+    await choose('P.prior', prior)
+    assert.deepEqual(await order(), baseline)
+    assert.equal(await $('[data-key="P.metric"]').inputValue(), '3')
+    assert.match(await patientMinerva.locator('.facts').innerText(), /34.2%.*39–42/s)
+    const extra = await patientMinerva.locator('.outcomeContext').innerText()
+    assert.ok(extra.includes(label))
+    assert.match(extra, /35–42.*No published figure/s)
+    assert.ok((await $('.outcomeContext strong').count()) > 0)
+  }
+  assert.match(await $('.explain').innerText(), /first-time and returning/)
+  for (const [measure, count] of [
+    ['1', 14],
+    ['2', 13],
+  ]) {
+    await choose('P.metric', measure)
+    assert.equal(await $('.result .rank').count(), count)
+    assert.equal(await patientMinerva.locator('.rank').count(), 0)
+    assert.match(await patientMinerva.locator('.facts').innerText(), /Unavailable.*35–42/s)
+    assert.match(await patientMinerva.locator('.outcomeContext').innerText(), /39–42.*34.2%/s)
+    const explicit = await order()
+    await choose('P.prior', measure === '1' ? 'first' : 'repeat')
+    assert.deepEqual(await order(), explicit)
+  }
+  await choose('P.metric', '3')
+  assert.deepEqual(await order(), baseline)
+  await choose('P.prior', '')
   await $('#pc').fill('2153')
   await choose('P.age', '1')
   await choose('P.radius', '10')
@@ -105,7 +151,8 @@ async function test(browser) {
   assert.doesNotMatch(await $('#matches').innerText(), /\$4,800/)
   await $('#budget').fill('')
   await choose('P.age', '3')
-  assert.doesNotMatch(await $('#matches').innerText(), /Published rate/)
+  assert.ok(await $('[data-key="P.metric"]').isDisabled())
+  assert.equal(await $('.patientplot, .outcomeContext').count(), 0)
   await open('shortlist')
   await $('[data-note]').fill('Example note')
   await click('share')

@@ -1586,3 +1586,48 @@ li {
     width: 16%;
   }
 }
+.historyHint {
+  margin-top: -9px;
+}
+.results {
+  min-width: 0;
+}
+.resultControls {
+  gap: 12px 20px;
+  max-width: 100%;
+}
+.resultControls .field {
+  max-width: 100%;
+}
+.outcomeContext {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.outcomeContext strong {
+  font-size: 16px;
+}
+.outcomeContext small {
+  grid-column: 1/-1;
+}
+@media (max-width: 760px) {
+  .resultControls {
+    width: 100%;
+  }
+  .resultControls .field.inline {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    width: 100%;
+  }
+  .resultControls .field.inline select {
+    width: 100%;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+}

@@ -15,6 +15,17 @@ const near = (c, origin) => {
   )
 }
 const km = (n) => (n == null ? '' : n < 1 ? '<1 km' : Math.round(n) + ' km')
+const outcomeNames = {
+  3: 'Births per attempt',
+  2: 'Births per first-ever retrieval',
+  1: 'Births per complete cycle',
+}
+function outcome(k) {
+  // Both retrieval measures combine the two older bands into 35–42.
+  const [name, ages, year] = measures[k]
+  const i = ages.length === ageBands.length ? +P.age : Math.min(+P.age, 1)
+  return { k, i, name, age: ages[i], year }
+}
 function scenario() {
   if (
     !['hasIcsi', 'hasIvf'].includes(P.treatment) ||
@@ -24,8 +35,23 @@ function scenario() {
     )
   )
     return null
-  const k = P.prior === 'first' ? 2 : P.prior === 'repeat' ? 1 : 3
-  return { k, i: k === 3 ? +P.age : Math.min(+P.age, 1) }
+  return outcome(P.metric)
+}
+function additionalOutcome(primary) {
+  if (!primary) return null
+  const retrieval = { first: 2, repeat: 1 }[P.prior]
+  if (retrieval && retrieval !== primary.k) return outcome(retrieval)
+  return primary.k !== 3 ? outcome(3) : null
+}
+function outcomeContext(c, extra) {
+  if (!extra) return ''
+  const m = c.m[extra.k],
+    band = m?.b[extra.i]
+  const label = extra.name + ', ' + extra.age.toLowerCase() + ' (' + extra.year + ')'
+  const detail = band
+    ? `<strong>${pct(band[0])}</strong><small>Likely range ${bandText(band)}. Total sample ${m.n} across ages.${m.n < 100 ? ' Small sample.' : ''}</small>`
+    : '<small>No published figure for this measure.</small>'
+  return `<div class="outcomeContext"><span>${label}</span>${detail}</div>`
 }
 function questions(c) {
   let q = []
@@ -66,10 +92,19 @@ ${select(
   P.prior,
   'wide',
 )}
+<small class="wide historyHint">IVF history adds context to each result. It leaves the ranking unchanged.</small>
 <label class="field wide">Cycle budget (AUD)<input id="budget" type="number" min="0" step="any" placeholder="Optional" value="${esc(P.budget)}"></label></div>
 <details ${P.services.length ? 'open' : ''}><summary>Other required services (${P.services.length})</summary>${services(P.services, 'psvc')}</details>
 <p>Distances are straight lines from an approximate postcode centre. This search clears on reload.</p></section>
 <section class="results"><div class="between"><h2 id="resultCount">Matching clinics</h2>
+<div class="row resultControls">
+${select(
+  'Outcome',
+  'P.metric',
+  [3, 2, 1].map((k) => [k, outcomeNames[k]]),
+  P.metric,
+  'inline',
+)}
 ${select(
   'Rank by',
   'P.order',
@@ -81,12 +116,14 @@ ${select(
   ],
   P.order,
   'inline',
-)}</div><div id="matches"></div></section></div>`
+)}</div></div><div id="matches"></div></section></div>`
   patientResults()
 }
 function patientResults() {
   const origin = postcodes[P.pc],
-    s = scenario()
+    s = scenario(),
+    extra = additionalOutcome(s)
+  $('[data-key="P.metric"]').disabled = !s
   const out = $('#matches')
   if ((P.pc && !origin) || (P.budget !== '' && Number(P.budget) < 0)) {
     $('#resultCount').textContent = 'Check your search'
@@ -152,16 +189,13 @@ function patientResults() {
         (unknown === 1 ? ' site omitted' : ' sites omitted') +
         ' because services are unknown.',
     )
-  if (s)
-    explain.push(
-      measures[s.k][0] +
-        ', ' +
-        measures[s.k][1][s.i].toLowerCase() +
-        ' (' +
-        measures[s.k][2] +
-        '). ' +
-        caution,
-    )
+  if (s) {
+    explain.unshift(`${s.name}, ${s.age.toLowerCase()} (${s.year}).`)
+    if (s.k !== 3 && s.i === 1) explain.push('Retrieval results combine ages 35–42.')
+    if (s.k === 1 || extra?.k === 1)
+      explain.push('Complete cycles include both first-time and returning patients.')
+    explain.push(caution)
+  }
   out.innerHTML = `<p class="explain">${explain.join(' ')}</p><details class="feeHelp"><summary>How to read the fees</summary><p>${feeNotice()} We exclude older 2025 figures from price ranking and budget filters.</p></details>`
   if (!matches.length) {
     out.innerHTML += empty(
@@ -186,9 +220,10 @@ function patientResults() {
         .join(
           ', ',
         )}${distance != null ? ' • ' + esc(km(distance)) + ' away' : ''}${P.budget !== '' ? ' • ' + note : ''}</p>
-<div class="facts"><div>${fee.own ? 'Saved quote' : 'Out-of-pocket estimate'}<b>${fee.text}</b><small>${feeSource(fee)}</small></div>${s ? `<div>Published rate<b>${pct(band?.[0])}</b>${band && m.n < 100 ? '<small>Unranked, small sample</small>' : ''}</div>` : ''}</div>
+<div class="facts"><div>${fee.own ? 'Saved quote' : 'Out-of-pocket estimate'}<b>${fee.text}</b><small>${feeSource(fee)}</small></div>${s ? `<div>${outcomeNames[s.k]}<b>${pct(band?.[0])}</b><small>${s.age} (${s.year})</small>${!band ? '<small>No published figure for this measure.</small>' : m.n < 100 ? '<small>Small sample</small>' : ''}</div>` : ''}</div>
 ${fee.source ? `<small class="feeNote">${esc(fee.source.note)}</small>` : ''}
 ${band ? `<div class="patientplot">${plot(band, nat)}<small>Likely range ${bandText(band)}. National ${pct(nat)}. Total sample ${m.n} across ages.${m.n < 100 ? ' Small sample.' : ''}</small></div>` : ''}
+${outcomeContext(c, extra)}
 <div class="between actions">${btn('questions', 'Questions to ask', 'ClipboardList', c.r, 'link')}${btn('worksheet', 'Review quote', 'FileText', c.r, 'subtle')}</div></article>`
     })
     .join('')
