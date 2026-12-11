@@ -127,7 +127,7 @@ table.matrix td.tot { font-family: var(--f-data); text-align: center; color: var
 /* Controls */
 .controls { display: grid; gap: 12px; padding: 14px 16px; }
 .crow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
-.field { display: grid; gap: 4px; min-width: 0; }
+.field { display: grid; gap: 4px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .field > label, .field .lab { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); font-weight: 600; }
 input[type="search"], input[type="text"], select, textarea {
   font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
@@ -135,7 +135,38 @@ input[type="search"], input[type="text"], select, textarea {
 }
 textarea { resize: vertical; min-height: 60px; width: 100%; font-size: 0.86rem; }
 .field.grow { flex: 1 1 260px; }
-.field.grow input { width: 100%; }
+.field.grow input, .field.grow select { width: 100%; }
+#bmAdd { flex: 1 1 220px; min-width: 0; }
+.inline { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.inline select { flex: 1 1 auto; min-width: 0; }
+.inline .btn { flex: none; }
+.sm, .ph-only, .btn.ph-only { display: none; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+
+/* Phone lists (cards replace the wide tables under 720px) */
+.cards { display: grid; border-top: 1px solid var(--line); }
+.ccard { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; background: var(--surface); }
+.ccard.mine-row { background: var(--hl); }
+.ccard[aria-expanded="true"] { border-bottom-color: transparent; }
+.ccard .crank { font-family: var(--f-data); font-size: 1.05rem; text-align: center; line-height: 1.2; }
+.ccard .crank span { display: block; font-size: 0.7rem; color: var(--ink-2); }
+.ccard .nm { font-weight: 600; font-size: 0.98rem; }
+.ccard .meta { font-size: 0.8rem; color: var(--ink-2); margin-top: 2px; }
+.cstats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 0.82rem; color: var(--ink-2); }
+.cstats b { font-family: var(--f-data); color: var(--ink); font-weight: 500; }
+.cdetail { background: var(--bg); border-bottom: 1px solid var(--line); }
+.cdetail .dgrid { position: static; max-width: none; padding: 14px; }
+.mcards { display: grid; gap: 8px; padding: 0 14px 16px; }
+.mgh { margin-top: 10px; }
+.mcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.mcard .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.mcard .top .v { font-family: var(--f-data); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
+.mcard .rk2 { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 0.86rem; }
+.mcard .rk2 b { font-family: var(--f-data); font-weight: 500; }
+.mcard svg.strip { width: 100%; height: auto; }
+.mcard .foot { font-size: 0.78rem; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.bm-bar { justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; }
+.bm-bar span { min-width: 0; font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
   font: 500 0.82rem var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
@@ -299,13 +330,41 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
   .bm-head, .sl-item { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
-  /* Phones: keep the columns that matter most; the rest are on the profile and in the CSV. */
-  table.clinics { min-width: 0; }
-  table.clinics .sm-hide { display: none; }
-  .cname { max-width: 190px; }
-  table.bm { min-width: 0; }
-  table.bm .sm-hide { display: none; }
-  svg.strip { width: 150px; }
+  /* Phones: short header, pinned tabs, filters behind one button, cards instead of wide tables,
+     fingertip-sized controls, 16px inputs so iOS does not zoom. */
+  body { padding-block: 12px 48px; }
+  .lg { display: none; }
+  .sm { display: inline; }
+  .ph-only, .btn.ph-only { display: inline-flex; }
+  .bm-bar.ph-only { display: flex; }
+  header.top { gap: 12px; }
+  header.top .lede, header.top .eyebrow { display: none; }
+  h1 { font-size: 1.45rem; }
+  body[data-view="benchmark"] .mine-card, body[data-view="shortlist"] .mine-card { display: none; }
+  .mine-card { padding: 12px 14px; }
+  nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--bg); flex-wrap: nowrap; padding-top: 6px; }
+  nav.tabs a { flex: 1 1 0; text-align: center; padding: 11px 6px; }
+  .controls:not(.open) .ph-more { display: none; }
+  .tbl-wrap { display: none; }
+  .result-line { padding: 4px 14px 10px; }
+  table.matrix { margin: 0 4px 12px; border-spacing: 2px; }
+  table.matrix th { padding: 4px 1px; font-size: 0.66rem; }
+  table.matrix th .gdot { display: block; margin: 0 auto 3px; }
+  table.matrix button { min-width: 30px; height: 38px; font-size: 0.82rem; }
+  table.matrix td.tot { padding: 0 3px; }
+  .chip { min-height: 40px; padding: 8px 13px; }
+  .btn { min-height: 42px; }
+  .btn.small { min-height: 38px; }
+  input[type="search"], input[type="text"], select, textarea { font-size: 16px; min-height: 44px; }
+  textarea { min-height: 72px; }
+  #bmPanel:not(.open) .bm-controls { display: none; }
+  .gbar button { min-height: 36px; }
+  .overview > section:nth-child(2) { display: none; }
+  .crow > .field:has(#rankby) { flex: 1 1 100%; }
+  .bm-head { padding: 14px; }
+  .tiles { padding: 0 14px 14px; }
+  .panel-h { padding: 12px 14px 8px; }
+  .cmp-list .chip button { padding: 4px 6px; }
 }
 @media (max-width: 520px) {
   .gbar { grid-template-columns: 9rem minmax(0, 1fr) 2rem; }
@@ -329,8 +388,8 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
   </header>
 
   <nav class="tabs" aria-label="Views">
-    <a href="#market" data-view="market">Market map</a>
-    <a href="#benchmark" data-view="benchmark">Benchmark a clinic</a>
+    <a href="#market" data-view="market"><span class="lg">Market map</span><span class="sm">Market</span></a>
+    <a href="#benchmark" data-view="benchmark"><span class="lg">Benchmark a clinic</span><span class="sm">Benchmark</span></a>
     <a href="#shortlist" data-view="shortlist">Shortlist<span class="count" id="slCount"></span></a>
   </nav>
 
@@ -348,13 +407,14 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     </div>
 
     <section class="panel" aria-label="Clinic table">
-      <div class="controls">
+      <div class="controls" id="filtersArea">
         <div class="crow">
           <div class="field grow">
             <label for="q">Search</label>
             <input type="search" id="q" placeholder="Clinic, suburb, postcode or owner" autocomplete="off">
           </div>
-          <div class="field">
+          <button class="btn ghost ph-only" type="button" id="filtersBtn" aria-expanded="false" aria-controls="filtersArea">Filters</button>
+          <div class="field ph-more">
             <label for="model">Category</label>
             <select id="model">
               <option value="">All categories</option>
@@ -363,7 +423,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
               <option>Public</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field ph-more">
             <label for="vol">Size (cycles a year)</label>
             <select id="vol">
               <option value="">Any size</option>
@@ -374,7 +434,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
               <option value="5">Over 2,500</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field ph-more">
             <label for="res">Published results</label>
             <select id="res">
               <option value="">Any</option>
@@ -382,15 +442,15 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
               <option value="no">No success rates yet</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field ph-more">
             <label for="slf">Shortlist</label>
             <select id="slf"></select>
           </div>
           <div class="field">
             <label for="rankby">Sort and rank by</label>
-            <select id="rankby"></select>
+            <div class="inline"><select id="rankby"></select><button class="btn ghost" type="button" id="dirBtn"></button></div>
           </div>
-          <div class="field">
+          <div class="field ph-more">
             <label for="minBase">Rank success rates only from</label>
             <select id="minBase">
               <option value="0">Any number of attempts</option>
@@ -401,16 +461,16 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
             </select>
           </div>
         </div>
-        <div class="crow"><div class="field"><span class="lab">State</span><div class="chips" id="stateChips"></div></div></div>
-        <div class="crow"><div class="field"><span class="lab">Owner</span><div class="chips" id="groupChips"></div></div></div>
-        <div class="crow"><div class="field"><span class="lab">Must offer every selected service</span><div class="chips" id="svcChips"></div></div></div>
-        <details class="weights" id="weights">
+        <div class="crow ph-more"><div class="field"><span class="lab">State</span><div class="chips" id="stateChips"></div></div></div>
+        <div class="crow ph-more"><div class="field"><span class="lab">Owner</span><div class="chips" id="groupChips"></div></div></div>
+        <div class="crow ph-more"><div class="field"><span class="lab">Must offer every selected service</span><div class="chips" id="svcChips"></div></div></div>
+        <details class="weights ph-more" id="weights">
           <summary>How the target score works (adjust the weights)</summary>
           <p class="small muted" style="margin-top:8px;max-width:80ch">The target score (0–100) is our own rough guide to fit for PrepairIT, not a quality rating. It blends four signals, each scaled from 0 to 1 across the 98 clinics. Pick a preset or move the sliders. Your weights travel with a shared shortlist link, so you and Antony can agree on one set.</p>
           <div class="chips" id="presets" style="margin-top:10px"></div>
           <div class="wgrid" id="wgrid"></div>
         </details>
-        <div class="crow">
+        <div class="crow ph-more">
           <button class="btn ghost" id="reset" type="button">Clear filters</button>
           <button class="btn ghost" id="csv" type="button">Download these rows (CSV)</button>
         </div>
@@ -425,13 +485,15 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
           <tbody id="tbody"></tbody>
         </table>
       </div>
+      <div class="cards" id="cards"></div>
     </section>
   </div>
 
   <!-- BENCHMARK -->
   <div class="view" id="v-benchmark" hidden>
-    <section class="panel">
-      <div class="bm-controls">
+    <section class="panel" id="bmPanel">
+      <div class="bm-bar ph-only"><span id="bmBarText"></span><button class="btn ghost small" type="button" id="bmBarBtn" aria-expanded="false" aria-controls="bmControls">Change</button></div>
+      <div class="bm-controls" id="bmControls">
         <div class="crow">
           <div class="field grow">
             <label for="bmMine">Clinic to benchmark</label>
@@ -511,9 +573,9 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
   const D = window.__IVF_DATA__;
   const NAT = D.national;
   const GROUPS = [
-    ["Monash IVF Group", "--g-monash", "Monash"], ["Virtus Health", "--g-virtus", "Virtus"], ["Genea", "--g-genea", "Genea"],
-    ["City Fertility", "--g-city", "City"], ["Adora Fertility", "--g-adora", "Adora"], ["Other group", "--g-other", "Other grp"],
-    ["Independent", "--g-indep", "Indep."], ["Public / university", "--g-public", "Public"],
+    ["Monash IVF Group", "--g-monash", "Monash", "Mon"], ["Virtus Health", "--g-virtus", "Virtus", "Vir"], ["Genea", "--g-genea", "Genea", "Gen"],
+    ["City Fertility", "--g-city", "City", "City"], ["Adora Fertility", "--g-adora", "Adora", "Ado"], ["Other group", "--g-other", "Other grp", "Oth"],
+    ["Independent", "--g-indep", "Indep.", "Ind"], ["Public / university", "--g-public", "Public", "Pub"],
   ];
   const GCOLOR = Object.fromEntries(GROUPS.map((g) => [g[0], g[1]]));
   const gkey = (r) => (GCOLOR[r.g] ? r.g : "Other group");
@@ -565,6 +627,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
   let ME = store.get("me", "");
   let INCOMING = null;
   const open = new Set();
+  const PHONE = window.matchMedia("(max-width: 720px)");
   const save = () => { store.set("state", S); store.set("weights", W); store.set("bm", BM); store.set("list", LIST); store.set("me", ME); };
 
   // ---------- derived metrics ----------
@@ -752,17 +815,44 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
         ${COLS.map((c) => `<td class="${c.l ? "l" : ""}${c.rate ? " rate" : ""}${c.sticky ? " sticky2" : ""}${c.hideSm ? " sm-hide" : ""}">${c.cell(r)}</td>`).join("")}
       </tr>${isOpen ? `<tr class="detail"><td colspan="${ncol}">${detail(r)}</td></tr>` : ""}`;
     }).join("");
-    $("#tbody").querySelectorAll("tr.row").forEach((tr) => {
+    bindToggles("#tbody tr.row");
+  }
+
+  function bindToggles(sel) {
+    document.querySelectorAll(sel).forEach((el) => {
       const toggle = () => {
-        const id = tr.dataset.id;
+        const id = el.dataset.id;
         open.has(id) ? open.delete(id) : open.add(id);
         renderMarket();
-        const again = $(`#tbody tr.row[data-id="${id}"]`);
+        const again = document.querySelector(`${sel}[data-id="${id}"]`);
         if (again) again.focus({ preventScroll: true });
       };
-      tr.addEventListener("click", (e) => { if (!e.target.closest("a,button,select,textarea,input")) toggle(); });
-      tr.addEventListener("keydown", (e) => { if (e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); } });
+      el.addEventListener("click", (e) => { if (!e.target.closest("a,button,select,textarea,input,label")) toggle(); });
+      el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); } });
     });
+  }
+
+  function renderCards(sorted, rk) {
+    const el = $("#cards");
+    if (!sorted.length) { el.innerHTML = `<p class="empty">No clinics match these filters. Clear a filter or two to see more.</p>`; return; }
+    const extra = ["score", "succ", "m3_0", "name", "g", "st"].includes(S.sort) ? null : colBy(S.sort);
+    el.innerHTML = sorted.map((r) => {
+      const a = rk.show(r.r), s = rk.showSt(r.r), isOpen = open.has(r.r);
+      return `<div class="ccard${r.r === BM.mine ? " mine-row" : ""}" data-id="${r.r}" tabindex="0" role="button" aria-expanded="${isOpen}" aria-label="${esc(r.name)}${a ? `, rank ${a}` : ""}">
+        <div class="crank">${a ?? "–"}${a ? `<span>${r.st} ${s}</span>` : ""}</div>
+        <div style="min-width:0">
+          <span class="nm">${esc(r.name)}</span>${r.r === BM.mine ? ' <span class="tag mine">Benchmarked</span>' : ""} ${slPill(r.r)}
+          <div class="meta"><span class="gdot" style="--c:var(${GCOLOR[gkey(r)]})"></span>${esc(r.g)} · ${esc(r.sub)} ${esc(r.st)} · ${r.vr ? VOL_LABEL[r.vr] + " cycles" : "size n/a"}</div>
+          <div class="cstats">
+            <span>Score <b>${r.score.toFixed(0)}</b></span>
+            <span>Success <b>${colBy("succ").cell(r)}</b></span>
+            <span>Births &lt;35 <b>${colBy("m3_0").cell(r)}</b></span>
+            ${extra ? `<span>${esc(sortLabel())} <b>${extra.cell(r)}</b></span>` : ""}
+          </div>
+        </div>
+      </div>${isOpen ? `<div class="cdetail">${detail(r)}</div>` : ""}`;
+    }).join("");
+    bindToggles("#cards .ccard");
   }
 
   function ciChart(r) {
@@ -859,7 +949,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     let max = 0;
     rows.forEach((r) => { const k = r.st + "|" + gkey(r); counts[k] = (counts[k] || 0) + 1; max = Math.max(max, counts[k]); });
     const cols = GROUPS.filter(([g]) => rows.some((r) => gkey(r) === g));
-    let h = `<table class="matrix"><thead><tr><th class="rowh"></th>${cols.map(([g, c, s]) => `<th title="${esc(g)}"><span class="gdot" style="--c:var(${c})"></span>${s}</th>`).join("")}<th>Total</th></tr></thead><tbody>`;
+    let h = `<table class="matrix"><thead><tr><th class="rowh"></th>${cols.map(([g, c, s, t]) => `<th title="${esc(g)}"><span class="gdot" style="--c:var(${c})"></span><span class="lg">${s}</span><span class="sm">${t}</span></th>`).join("")}<th>Total</th></tr></thead><tbody>`;
     STATES.forEach((st) => {
       h += `<tr><th class="rowh">${st}</th>`;
       cols.forEach(([g]) => {
@@ -923,11 +1013,15 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     chips($("#groupChips"), GROUPS.filter(([g]) => rows.some((r) => gkey(r) === g)).map(([g]) => [g, g]), "groups", (v, l) => `<span class="gdot" style="--c:var(${GCOLOR[v]})"></span>${esc(l)}`);
     chips($("#svcChips"), D.services.map(([k, l]) => [k, l]), "svcs");
     renderMatrix();
-    renderHead();
-    renderTable(sorted, rk);
+    if (PHONE.matches) { $("#tbody").innerHTML = ""; renderCards(sorted, rk); }
+    else { $("#cards").innerHTML = ""; renderHead(); renderTable(sorted, rk); }
     $("#rankby").value = S.sort;
+    const textSort = TEXT_COLS.includes(S.sort);
+    $("#dirBtn").textContent = textSort ? (S.dir > 0 ? "A → Z" : "Z → A") : S.dir > 0 ? "↑ Lowest first" : "↓ Highest first";
+    const nf = [S.model, S.vol, S.res, S.slf].filter(Boolean).length + S.states.length + S.groups.length + S.svcs.length + (S.minBase !== 100 ? 1 : 0);
+    $("#filtersBtn").textContent = nf ? `Filters (${nf})` : "Filters";
     const dirWord = TEXT_COLS.includes(S.sort) ? (S.dir > 0 ? "A to Z" : "Z to A") : S.dir > 0 ? "lowest first" : "highest first";
-    $("#count").textContent = `${list.length} of ${rows.length} clinics shown · ranked by ${sortLabel().toLowerCase()}, ${dirWord} · click a row for the full profile`;
+    $("#count").textContent = `${list.length} of ${rows.length} clinics shown · ranked by ${sortLabel().toLowerCase()}, ${dirWord} · ${PHONE.matches ? "tap a clinic" : "click a row"} for the full profile`;
   }
 
   // ---------- CSV ----------
@@ -1059,17 +1153,19 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     const tile = (big, small) => `<div class="tile"><b>${big}</b><span>${small}</span></div>`;
     const m30 = evals.find((e) => e.m.key === "m3_0").res;
 
-    let body = "";
+    let body = "", cards = "";
     let grp = "";
     const cmpCols = cmps.length;
     evals.forEach(({ m, res }) => {
       if (m.grp !== grp) {
         grp = m.grp;
         body += `<tr class="gh"><td colspan="${6 + cmpCols}">${esc(grp)}</td></tr>`;
+        cards += `<h3 class="mgh">${esc(grp)}</h3>`;
       }
       const label = `${esc(m.label)}${m.hint ? `<span class="small muted" style="display:block">${esc(m.hint)}</span>` : ""}`;
       if (res.v == null) {
         body += `<tr><td class="l">${label}</td><td class="v me"><span class="na">–</span></td><td colspan="${4 + cmpCols}" class="l small muted">Not published for ${esc(mine.name)}</td></tr>`;
+        cards += `<div class="mcard"><div class="top"><span>${label}</span><span class="v na">–</span></div><div class="foot">Not published for ${esc(mine.name)}</div></div>`;
         return;
       }
       const s = m.sig ? m.sig(mine) : 0;
@@ -1093,7 +1189,14 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
         <td class="v sm-hide">${m.nat != null ? esc(m.fmt(m.nat)) : "–"}</td>
         ${cmps.map((c) => { const v = m.get(c); return `<td class="v">${v == null ? '<span class="na">–</span>' : esc(m.fmt(v))}${v != null && m.succ && m.base(c) < +BM.min ? ' <span class="thin" title="Small numbers">small</span>' : ""}</td>`; }).join("")}
       </tr>`;
+      cards += `<div class="mcard">
+        <div class="top"><span>${label}</span><span class="v">${esc(m.fmt(res.v))}${sigTxt}${thin}</span></div>
+        ${rk.replace('class="rk"', 'class="rk2"')}
+        ${strip(m, res, mine, cmps)}
+        <div class="foot"><span>Group middle ${res.median != null ? esc(m.fmt(res.median)) : "–"}</span><span>National ${m.nat != null ? esc(m.fmt(m.nat)) : "–"}</span>${cmps.map((c, i) => { const v = m.get(c); return `<span>${SHAPES[i]}${esc(c.name)} ${v == null ? "–" : esc(m.fmt(v))}</span>`; }).join("")}</div>
+      </div>`;
     });
+    $("#bmBarText").textContent = `${mine.name} vs ${peerName(mine)}${cmps.length ? ` · +${cmps.length} side by side` : ""}`;
 
     $("#bmOut").innerHTML = `
       <div class="bm-head">
@@ -1113,7 +1216,8 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
         ${tile(`${top} / ${succE.length}`, "Success rates in the group's top quarter")}
         ${tile(`▲${up} ▼${down}`, "Rates clearly above / below national")}
       </div>
-      <div class="scroll-x">
+      ${PHONE.matches ? `<div class="mcards">${cards}</div>` : ""}
+      <div class="scroll-x"${PHONE.matches ? " hidden" : ""}>
         <table class="bm">
           <thead><tr>
             <th class="l">Measure</th><th>${esc(mine.name)}</th><th>Rank in group</th><th class="l sm-hide">Where it sits</th><th class="sm-hide">Group middle</th><th class="sm-hide">National</th>
@@ -1235,6 +1339,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
   let VIEW = "market";
   function setView(v, push) {
     VIEW = ["market", "benchmark", "shortlist"].includes(v) ? v : "market";
+    document.body.dataset.view = VIEW;
     ["market", "benchmark", "shortlist"].forEach((k) => ($("#v-" + k).hidden = k !== VIEW));
     document.querySelectorAll("nav.tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.view === VIEW ? "page" : "false"));
     if (push && location.hash !== "#" + VIEW) history.replaceState(null, "", "#" + VIEW);
@@ -1262,6 +1367,16 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     syncControls();
     $("#q").addEventListener("input", (e) => { S.q = e.target.value; save(); renderMarket(); });
     for (const id of ["model", "vol", "res", "slf"]) $("#" + id).addEventListener("change", (e) => { S[id] = e.target.value; save(); renderMarket(); });
+    $("#filtersBtn").addEventListener("click", () => {
+      const c = $("#filtersArea"), on = !c.classList.contains("open");
+      c.classList.toggle("open", on); $("#filtersBtn").setAttribute("aria-expanded", String(on));
+    });
+    $("#dirBtn").addEventListener("click", () => { S.dir = -S.dir; save(); renderMarket(); });
+    $("#bmBarBtn").addEventListener("click", () => {
+      const p = $("#bmPanel"), on = !p.classList.contains("open");
+      p.classList.toggle("open", on); $("#bmBarBtn").setAttribute("aria-expanded", String(on)); $("#bmBarBtn").textContent = on ? "Done" : "Change";
+    });
+    PHONE.addEventListener("change", () => renderAll());
     $("#minBase").addEventListener("change", (e) => { S.minBase = +e.target.value; save(); renderMarket(); });
     $("#rankby").addEventListener("change", (e) => { S.sort = e.target.value; S.dir = TEXT_COLS.includes(S.sort) ? 1 : -1; save(); renderMarket(); });
     $("#reset").addEventListener("click", () => { const keep = { sort: S.sort, dir: S.dir, minBase: S.minBase }; S = Object.assign(defaults(), keep); save(); syncControls(); renderMarket(); });
@@ -1324,7 +1439,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
         e.preventDefault();
         Object.assign(S, { q: "", states: [], groups: [], model: "", vol: "", res: "", slf: "", svcs: [] });
         open.add(id); save(); syncControls(); setView("market", true);
-        const tr = $(`#tbody tr.row[data-id="${id}"]`); if (tr) tr.scrollIntoView({ block: "center" });
+        const tr = $(`#tbody tr.row[data-id="${id}"]`) || $(`#cards .ccard[data-id="${id}"]`); if (tr) tr.scrollIntoView({ block: "center" });
       }
       else if (act === "lookalike") {
         Object.assign(S, defaults(), { groups: ["Independent"], sort: "score", dir: -1, minBase: S.minBase });
