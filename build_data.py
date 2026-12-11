@@ -29,12 +29,12 @@ def group_of(c):
     if n.startswith("Adora"):
         return "Adora Fertility"
     if n.startswith("Fertility and Research Centre, Royal Hospital") or n.startswith("The Royal Women's Hospital"):
-        return "Public hospital"
+        return "Public / university"
     return "Independent"
 
 def model_of(c, g):
     n = c["name"]
-    if g == "Public hospital":
+    if g == "Public / university":
         return "Public"
     if g == "Adora Fertility" or n.startswith("The Fertility Centre"):
         return "Low-cost"
@@ -67,9 +67,15 @@ def measure(c, k):
         "b": [[pct(d["value"]), pct(d.get("lowerStd")), pct(d.get("upperStd"))] for d in m["data"]],
     }
 
+here = os.path.dirname(os.path.abspath(__file__))
+owners = json.load(open(os.path.join(here, "owners.json")))
+
 rows = []
 for c in clinics:
     g = group_of(c)
+    ov = owners.get(c["rtac"])
+    if ov:
+        g = ov["g"]
     services_known = "hasIvf" in c and not c.get("hideProvided")
     r = {
         "r": c["rtac"], "name": c["name"].strip(), "st": c["state"], "sub": (c.get("suburb") or "").strip(),
@@ -80,6 +86,10 @@ for c in clinics:
         "sv": [k for k, _ in SERVICES if c.get(k)] if services_known else None,
         "m": {str(k): measure(c, k) for k in range(1, 6)},
     }
+    if ov:
+        r["own"] = {k: ov[k] for k in ("conf", "note", "src") if ov.get(k)}
+        if ov.get("lowCost") and r["model"] == "Full-service private":
+            r["model"] = "Low-cost"
     if "ageUnder30" in c:
         r["mix"] = {k: pct(c.get(k)) for k in (
             "ageUnder30", "age3034", "age3539", "age4044", "ageOver44", "firstTimeIvf",
@@ -98,6 +108,13 @@ for r in rows:
         break
 
 rows.sort(key=lambda r: (r["st"], r["name"]))
-json.dump({"clinics": rows, "national": nat, "meta": meta, "services": SERVICES,
+OWNERS_NOTE = (
+    "<b>Owners.</b> Monash IVF Group (with Repromed and Fertility North), Virtus Health (IVFAustralia, Melbourne IVF, QFG, TasIVF, "
+    "The Fertility Centre), Genea (with Fertility First, Fertility SA and, since July 2026, Care Fertility Greenslopes), City Fertility "
+    "(with Fertility Specialists of WA) and Adora were checked against public reports. Every other clinic was checked against its own "
+    "website and news reports on 11 Dec 2026; open a clinic to see the source and how sure we are. No company-register searches were done. "
+    "\"Low-cost\" means Adora, The Fertility Centre, or a clinic its own site or the press describes as bulk-billed or affordable."
+)
+json.dump({"clinics": rows, "national": nat, "meta": meta, "services": SERVICES, "ownersNote": OWNERS_NOTE,
            "fetched": "2026-12-11"}, open(out, "w"), separators=(",", ":"))
 print(len(rows), "clinics;", os.path.getsize(out), "bytes")

@@ -1,0 +1,1360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IVF Clinic Landscape</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+[hidden] { display: none !important; }
+body { margin: 0; }
+/* Layout: a working tool in three views (market map, benchmark, shortlist) under one header and tab bar.
+   Market: state × owner matrix, filters, ranked table whose rows open into a profile.
+   Benchmark: one clinic's scorecard against a chosen peer group, with a strip of every peer per measure. */
+:root {
+  --bg: #f4f7f8;
+  --surface: #ffffff;
+  --ink: #15232c;
+  --ink-2: #566873;
+  --line: #dbe3e7;
+  --accent: #0d6876;
+  --accent-soft: #e0eff1;
+  --hl: #fff4d6;
+  --hl-line: #e7c35a;
+  --good: #11773a;
+  --good-soft: #e3f3e8;
+  --bad: #bf3434;
+  --bad-soft: #fbe6e6;
+  --seq: #257de0;
+  --g-monash: #257de0; --g-virtus: #f47230; --g-genea: #00b894; --g-city: #f2a600;
+  --g-adora: #ee7fac; --g-indep: #008a17; --g-public: #6a4ce2; --g-other: #8a6d3b;
+  --c1: #f47230; --c2: #6a4ce2; --c3: #ec4647;
+  --f-display: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+  --f-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1418; --surface: #151f25; --ink: #e4ecef; --ink-2: #93a5af; --line: #26343c;
+    --accent: #4fb9c6; --accent-soft: #15343a; --hl: #2c2814; --hl-line: #8d7629;
+    --good: #53c556; --good-soft: #17301e; --bad: #eb6263; --bad-soft: #3a1c1d; --seq: #338ced;
+    --g-monash: #338ced; --g-virtus: #e76624; --g-genea: #00a888; --g-city: #d28e05;
+    --g-adora: #e24d8b; --g-indep: #0aac23; --g-public: #9887ef; --g-other: #c09a52;
+    --c1: #e76624; --c2: #9887ef; --c3: #eb6263;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1418; --surface: #151f25; --ink: #e4ecef; --ink-2: #93a5af; --line: #26343c;
+  --accent: #4fb9c6; --accent-soft: #15343a; --hl: #2c2814; --hl-line: #8d7629;
+  --good: #53c556; --good-soft: #17301e; --bad: #eb6263; --bad-soft: #3a1c1d; --seq: #338ced;
+  --g-monash: #338ced; --g-virtus: #e76624; --g-genea: #00a888; --g-city: #d28e05;
+  --g-adora: #e24d8b; --g-indep: #0aac23; --g-public: #9887ef; --g-other: #c09a52;
+  --c1: #e76624; --c2: #9887ef; --c3: #eb6263;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 64px;
+}
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.wrap > *, .view > * { min-width: 0; }
+.view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); line-height: 1.1; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 0.95rem; }
+p { margin: 0; }
+a { color: var(--accent); }
+.muted { color: var(--ink-2); }
+.small { font-size: 0.82rem; }
+.eyebrow { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-2); font-weight: 600; }
+.num { font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Header and tabs */
+header.top { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: end; }
+header.top .lede { max-width: 62ch; margin-top: 8px; color: var(--ink-2); }
+.mine-card { background: var(--hl); border: 1px solid var(--hl-line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+.mine-card .row { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.kv { display: grid; }
+.kv b { font-family: var(--f-data); font-size: 1.05rem; font-weight: 500; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+nav.tabs a {
+  text-decoration: none; color: var(--ink-2); font-weight: 600; padding: 9px 14px; border-radius: 8px 8px 0 0;
+  border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px;
+}
+nav.tabs a:hover { color: var(--ink); }
+nav.tabs a[aria-current="page"] { color: var(--ink); background: var(--surface); border-color: var(--line); }
+nav.tabs .count { font-family: var(--f-data); font-size: 0.78rem; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+
+/* Panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.panel-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; padding: 14px 16px 10px; }
+.overview { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+.scroll-x { overflow-x: auto; }
+
+/* Matrix */
+table.matrix { border-collapse: separate; border-spacing: 2px; margin: 0 12px 14px; font-size: 0.85rem; }
+table.matrix th { font-weight: 600; color: var(--ink-2); font-size: 0.74rem; padding: 4px 6px; text-align: center; white-space: nowrap; }
+table.matrix th.rowh { text-align: left; }
+table.matrix td { padding: 0; }
+table.matrix button {
+  width: 100%; min-width: 46px; height: 34px; border: 0; border-radius: 4px; cursor: pointer;
+  font: 500 0.85rem var(--f-data); color: var(--ink); background: color-mix(in oklab, var(--seq) var(--a, 0%), var(--surface));
+}
+table.matrix button.on-dark { color: #ffffff; }
+table.matrix button.zero { color: var(--ink-2); background: transparent; cursor: default; }
+table.matrix button.sel { outline: 2px solid var(--ink); outline-offset: -2px; }
+table.matrix td.tot { font-family: var(--f-data); text-align: center; color: var(--ink-2); padding: 0 6px; }
+.gdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 0; flex: none; }
+
+/* Owner bars */
+.groups { padding: 0 16px 16px; display: grid; gap: 8px; }
+.gbar { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 2.2rem; gap: 10px; align-items: center; font-size: 0.86rem; }
+.gbar .fill { display: block; height: 12px; border-radius: 0 4px 4px 0; background: var(--c); }
+.gbar button { all: unset; cursor: pointer; display: flex; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gbar button:hover { text-decoration: underline; }
+.gbar button:focus-visible { outline: 2px solid var(--accent); }
+
+/* Controls */
+.controls { display: grid; gap: 12px; padding: 14px 16px; }
+.crow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field > label, .field .lab { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); font-weight: 600; }
+input[type="search"], input[type="text"], select, textarea {
+  font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 7px; padding: 7px 10px; min-height: 36px; max-width: 100%;
+}
+textarea { resize: vertical; min-height: 60px; width: 100%; font-size: 0.86rem; }
+.field.grow { flex: 1 1 260px; }
+.field.grow input { width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: 500 0.82rem var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 2px;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.chip[aria-pressed="true"] .gdot { box-shadow: 0 0 0 2px var(--surface); }
+.btn {
+  font: 600 0.85rem var(--f-body); color: var(--accent); background: var(--accent-soft); border: 1px solid transparent;
+  border-radius: 7px; padding: 7px 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn.solid { background: var(--accent); color: var(--surface); }
+.btn.small { padding: 4px 9px; font-size: 0.8rem; }
+details.weights { border-top: 1px dashed var(--line); padding-top: 10px; }
+details.weights summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.wgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 22px; margin-top: 12px; }
+.wgrid .field input { width: 100%; accent-color: var(--accent); }
+.wgrid .field .lab { display: flex; justify-content: space-between; }
+.wgrid p { font-size: 0.8rem; color: var(--ink-2); }
+.result-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 0 16px 10px; font-size: 0.86rem; color: var(--ink-2); }
+
+/* Market table: scrolls inside its own box so the header row stays in view */
+.tbl-wrap { overflow: auto; max-height: 78vh; border-top: 1px solid var(--line); }
+table.clinics { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.86rem; min-width: 1180px; }
+table.clinics th {
+  background: var(--surface); text-align: right; font-weight: 600; font-size: 0.74rem;
+  color: var(--ink-2); padding: 0; vertical-align: bottom;
+}
+table.clinics tr.labels th { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); }
+table.clinics th button {
+  all: unset; box-sizing: border-box; display: block; width: 100%; padding: 10px 8px 8px; cursor: pointer; text-align: inherit; line-height: 1.25;
+}
+table.clinics th button:hover { color: var(--ink); }
+table.clinics th button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+table.clinics th .sub { display: block; font-weight: 400; font-size: 0.7rem; }
+table.clinics th[aria-sort] button { color: var(--ink); }
+table.clinics th[aria-sort="descending"] button::after { content: " ↓"; }
+table.clinics th[aria-sort="ascending"] button::after { content: " ↑"; }
+table.clinics th.l, table.clinics td.l { text-align: left; }
+table.clinics th.grp { text-align: center; padding: 8px 8px 0; color: var(--ink); }
+table.clinics td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; white-space: nowrap; background: var(--surface); }
+table.clinics td.rate { font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+table.clinics tbody tr.row { cursor: pointer; }
+table.clinics tbody tr.row:hover td { background: color-mix(in oklab, var(--accent-soft) 55%, var(--surface)); }
+table.clinics tbody tr.row.mine-row td { background: var(--hl); }
+table.clinics tbody tr.row[aria-expanded="true"] td { border-bottom-color: transparent; }
+td.sticky, th.sticky, td.sticky2, th.sticky2 { position: sticky; left: 0; z-index: 1; }
+td.sticky, th.sticky { width: 3.4rem; min-width: 3.4rem; max-width: 3.4rem; }
+td.sticky2, th.sticky2 { left: 3.4rem; box-shadow: 1px 0 0 var(--line); }
+table.clinics tr.labels th.sticky, table.clinics tr.labels th.sticky2 { z-index: 3; }
+.cname { display: grid; gap: 1px; max-width: 290px; white-space: normal; }
+.cname b { font-weight: 600; }
+.cname span { font-size: 0.78rem; color: var(--ink-2); }
+.rank { font-family: var(--f-data); color: var(--ink-2); }
+.rank .st { display: block; font-size: 0.7rem; }
+.tag { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+.tag.mine { background: var(--hl-line); border-color: var(--hl-line); color: #1f1a05; }
+.owner { display: inline-flex; align-items: center; font-size: 0.82rem; }
+.score { display: inline-grid; grid-template-columns: 54px 2.1rem; gap: 6px; align-items: center; }
+.score .bar { height: 8px; background: var(--line); border-radius: 0 4px 4px 0; overflow: hidden; }
+.score .bar i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.score b { font-family: var(--f-data); font-weight: 500; }
+.sig { font-size: 0.72rem; margin-left: 3px; }
+.sig.up { color: var(--good); }
+.sig.down { color: var(--bad); }
+.na { color: var(--ink-2); opacity: 0.6; }
+.thin { color: var(--ink-2); opacity: 0.7; text-decoration: underline dotted; text-underline-offset: 3px; }
+.status { font-size: 0.76rem; color: var(--ink-2); }
+
+/* Shortlist pills */
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); white-space: nowrap; }
+.pill.s-target { border-color: var(--accent); color: var(--accent); }
+.pill.s-contacted, .pill.s-talks { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent); }
+.pill.s-partner { background: var(--hl-line); border-color: var(--hl-line); color: #1f1a05; }
+.pill.s-no { color: var(--ink-2); text-decoration: line-through; }
+
+/* Profile panel */
+tr.detail td { background: var(--bg); padding: 0; white-space: normal; text-align: left; }
+.dgrid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; padding: 18px 18px 22px; position: sticky; left: 0; max-width: min(100vw - 34px, 1320px); }
+.dgrid section { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.dactions { display: flex; flex-wrap: wrap; gap: 6px; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 0.86rem; margin: 0; }
+.facts dt { color: var(--ink-2); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.svc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 12px; font-size: 0.84rem; padding: 0; margin: 0; list-style: none; }
+.svc li.no { color: var(--ink-2); opacity: 0.55; text-decoration: line-through; }
+.svc li::before { content: "✓ "; color: var(--good); font-weight: 700; }
+.svc li.no::before { content: "– "; color: var(--ink-2); }
+.mark { display: grid; gap: 6px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface); }
+.mark .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+svg.ci { width: 100%; height: auto; display: block; }
+svg.ci text { font-family: var(--f-body); font-size: 11px; fill: var(--ink-2); }
+svg.ci .lbl { fill: var(--ink); font-weight: 600; }
+svg.ci .grid { stroke: var(--line); stroke-width: 1; }
+svg.ci .range { stroke: var(--accent); stroke-width: 6; stroke-linecap: round; opacity: 0.28; }
+svg.ci .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+svg.ci .nat { stroke: var(--ink); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.78rem; color: var(--ink-2); align-items: center; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.mix { display: grid; gap: 5px; font-size: 0.82rem; }
+.mix .mrow { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr) 3.2rem; gap: 8px; align-items: center; }
+.mix .mtrack { position: relative; height: 10px; }
+.mix .mtrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 0 3px 3px 0; }
+.mix .mtrack u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.mix .mval { font-family: var(--f-data); text-align: right; }
+.notes { font-size: 0.82rem; color: var(--ink-2); display: grid; gap: 6px; max-width: 90ch; padding: 4px 2px; }
+.notes b { color: var(--ink); }
+.empty { padding: 28px 16px; text-align: center; color: var(--ink-2); }
+
+/* Benchmark */
+.bm-controls { display: grid; gap: 12px; padding: 14px 16px 16px; }
+.bm-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; padding: 16px; align-items: start; }
+.bm-head p.summary { max-width: 75ch; font-size: 0.98rem; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 16px 16px; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.tile b { font-family: var(--f-display); font-size: 1.5rem; line-height: 1.1; }
+.tile span { font-size: 0.8rem; color: var(--ink-2); }
+table.bm { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 860px; }
+table.bm th { text-align: right; font-size: 0.74rem; color: var(--ink-2); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+table.bm th.l, table.bm td.l { text-align: left; }
+table.bm td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; }
+table.bm tr.gh td { background: var(--bg); font-weight: 700; font-family: var(--f-display); text-align: left; padding-top: 12px; }
+table.bm td.v { font-family: var(--f-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.bm td.v.me { font-weight: 600; }
+table.bm .cmp-h { white-space: normal; max-width: 9rem; }
+.qpill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); color: var(--ink-2); }
+.qpill.top { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.qpill.bottom { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.rk { display: grid; justify-items: end; gap: 2px; white-space: nowrap; }
+.rk b { font-family: var(--f-data); font-weight: 500; }
+svg.strip { display: block; width: 260px; height: 30px; overflow: visible; }
+svg.strip .peer { fill: var(--ink-2); opacity: 0.35; }
+svg.strip .axis { stroke: var(--line); stroke-width: 1; }
+svg.strip .nat { stroke: var(--ink); stroke-width: 2; }
+svg.strip .med { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 2 2; }
+svg.strip .me { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+svg.strip .c1 { fill: var(--c1); } svg.strip .c2 { fill: var(--c2); } svg.strip .c3 { fill: var(--c3); }
+svg.strip .cmp { stroke: var(--surface); stroke-width: 1.5; }
+svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
+.shape { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.cmp-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cmp-list .chip { cursor: default; }
+.cmp-list .chip button { all: unset; cursor: pointer; margin-left: 6px; color: var(--ink-2); font-weight: 700; }
+.cmp-list .chip button:focus-visible { outline: 2px solid var(--accent); }
+
+/* Shortlist */
+.banner { background: var(--hl); border: 1px solid var(--hl-line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
+.banner .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-group { display: grid; gap: 10px; padding: 0 16px 16px; }
+.sl-item { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px 18px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.sl-item .meta { font-size: 0.82rem; color: var(--ink-2); }
+.share-box { display: grid; gap: 8px; padding: 0 16px 16px; }
+.share-box input { width: 100%; font-family: var(--f-data); font-size: 0.78rem; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--surface); padding: 8px 14px; border-radius: 8px; font-size: 0.86rem; z-index: 20; }
+
+@media (max-width: 960px) {
+  header.top, .overview { grid-template-columns: minmax(0, 1fr); }
+  .dgrid { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bm-head, .sl-item { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  /* Phones: keep the columns that matter most; the rest are on the profile and in the CSV. */
+  table.clinics { min-width: 0; }
+  table.clinics .sm-hide { display: none; }
+  .cname { max-width: 190px; }
+  table.bm { min-width: 0; }
+  table.bm .sm-hide { display: none; }
+  svg.strip { width: 150px; }
+}
+@media (max-width: 520px) {
+  .gbar { grid-template-columns: 9rem minmax(0, 1fr) 2rem; }
+  .svc { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .score .bar i, .gbar .fill { transition: width 0.25s ease; }
+}
+</style>
+</head>
+<body>
+<script>window.__IVF_DATA__=/*__DATA__*/null;</script>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">PrepairIT · market scan · Australian IVF clinics</p>
+      <h1>Who's who in Australian IVF</h1>
+      <p class="lede">Every clinic listed on YourIVFSuccess, the national success-rate site run by UNSW's NPESU, with owner, size, services and published results. Map the market, benchmark a clinic against its peers, and keep a shared shortlist.</p>
+    </div>
+    <div class="mine-card" id="mineCard" aria-live="polite"></div>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <a href="#market" data-view="market">Market map</a>
+    <a href="#benchmark" data-view="benchmark">Benchmark a clinic</a>
+    <a href="#shortlist" data-view="shortlist">Shortlist<span class="count" id="slCount"></span></a>
+  </nav>
+
+  <!-- MARKET -->
+  <div class="view" id="v-market">
+    <div class="overview">
+      <section class="panel">
+        <div class="panel-h"><h2>Clinics by state and owner</h2><p class="small muted">Click a cell to filter the table</p></div>
+        <div class="scroll-x" id="matrix"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-h"><h2>Clinics by owner</h2><p class="small muted">Click to filter</p></div>
+        <div class="groups" id="groups"></div>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="Clinic table">
+      <div class="controls">
+        <div class="crow">
+          <div class="field grow">
+            <label for="q">Search</label>
+            <input type="search" id="q" placeholder="Clinic, suburb, postcode or owner" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="model">Category</label>
+            <select id="model">
+              <option value="">All categories</option>
+              <option>Full-service private</option>
+              <option>Low-cost</option>
+              <option>Public</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vol">Size (cycles a year)</label>
+            <select id="vol">
+              <option value="">Any size</option>
+              <option value="1">0–250</option>
+              <option value="2">250–500</option>
+              <option value="3">500–1,000</option>
+              <option value="4">1,000–2,500</option>
+              <option value="5">Over 2,500</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="res">Published results</label>
+            <select id="res">
+              <option value="">Any</option>
+              <option value="yes">Has success rates</option>
+              <option value="no">No success rates yet</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="slf">Shortlist</label>
+            <select id="slf"></select>
+          </div>
+          <div class="field">
+            <label for="rankby">Sort and rank by</label>
+            <select id="rankby"></select>
+          </div>
+          <div class="field">
+            <label for="minBase">Rank success rates only from</label>
+            <select id="minBase">
+              <option value="0">Any number of attempts</option>
+              <option value="50">50+ attempts</option>
+              <option value="100">100+ attempts</option>
+              <option value="200">200+ attempts</option>
+              <option value="500">500+ attempts</option>
+            </select>
+          </div>
+        </div>
+        <div class="crow"><div class="field"><span class="lab">State</span><div class="chips" id="stateChips"></div></div></div>
+        <div class="crow"><div class="field"><span class="lab">Owner</span><div class="chips" id="groupChips"></div></div></div>
+        <div class="crow"><div class="field"><span class="lab">Must offer every selected service</span><div class="chips" id="svcChips"></div></div></div>
+        <details class="weights" id="weights">
+          <summary>How the target score works (adjust the weights)</summary>
+          <p class="small muted" style="margin-top:8px;max-width:80ch">The target score (0–100) is our own rough guide to fit for PrepairIT, not a quality rating. It blends four signals, each scaled from 0 to 1 across the 98 clinics. Pick a preset or move the sliders. Your weights travel with a shared shortlist link, so you and Antony can agree on one set.</p>
+          <div class="chips" id="presets" style="margin-top:10px"></div>
+          <div class="wgrid" id="wgrid"></div>
+        </details>
+        <div class="crow">
+          <button class="btn ghost" id="reset" type="button">Clear filters</button>
+          <button class="btn ghost" id="csv" type="button">Download these rows (CSV)</button>
+        </div>
+      </div>
+      <div class="result-line">
+        <span id="count"></span>
+        <span>▲ / ▼ clearly above / below the national rate · <span class="thin">dotted</span> = too few attempts to rank</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="clinics" id="tbl">
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- BENCHMARK -->
+  <div class="view" id="v-benchmark" hidden>
+    <section class="panel">
+      <div class="bm-controls">
+        <div class="crow">
+          <div class="field grow">
+            <label for="bmMine">Clinic to benchmark</label>
+            <select id="bmMine"></select>
+          </div>
+          <div class="field">
+            <label for="bmPeers">Compare against</label>
+            <select id="bmPeers">
+              <option value="all">All clinics</option>
+              <option value="state">Clinics in the same state</option>
+              <option value="size">Clinics of the same size</option>
+              <option value="indep">Independent clinics</option>
+              <option value="owner">Clinics with the same owner</option>
+              <option value="filters">Clinics shown in the market table</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bmMin">Count success rates from</label>
+            <select id="bmMin">
+              <option value="0">Any number of attempts</option>
+              <option value="50">50+ attempts</option>
+              <option value="100">100+ attempts</option>
+              <option value="200">200+ attempts</option>
+              <option value="500">500+ attempts</option>
+            </select>
+          </div>
+        </div>
+        <div class="crow">
+          <div class="field grow">
+            <label for="bmAdd">Put up to three clinics side by side</label>
+            <div class="cmp-list"><select id="bmAdd"></select><span id="bmCmp" class="cmp-list"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="bmOut"></section>
+    <section class="notes">
+      <p><b>How to read this.</b> Rank 1 is best. For success rates higher is better. For twins and cancelled cycles lower is better. Patient mix has no better or worse, so it shows where the clinic sits instead. Each strip shows every comparison clinic as a grey tick, the national rate as a solid line, the group's middle (median) as a dashed line, and the chosen clinic as a large dot.</p>
+      <p><b>Small numbers.</b> Clinics with fewer attempts than the "Count success rates from" setting are left out of the comparison group's success rates, because a few births either way swing their figures a lot. The clinic you benchmark is always shown, with a note if its own figures rest on small numbers.</p>
+    </section>
+  </div>
+
+  <!-- SHORTLIST -->
+  <div class="view" id="v-shortlist" hidden>
+    <div id="incoming"></div>
+    <section class="panel">
+      <div class="panel-h">
+        <h2>Our shortlist</h2>
+        <div class="crow">
+          <div class="field"><label for="me">Your name (labels lists you share)</label><input type="text" id="me" placeholder="e.g. Jody" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="share-box">
+        <p class="small muted">The list is saved in this browser only. To share it, copy the link below and send it to the other person. Opening the link lets them merge your list into theirs. The list rides in the part of the link after #, which browsers don't send to GitHub, so it never sits on the public site.</p>
+        <div class="crow">
+          <button class="btn solid" type="button" id="shareBtn">Copy share link</button>
+          <button class="btn ghost" type="button" id="copyText">Copy as text for email</button>
+          <button class="btn ghost" type="button" id="slCsv">Download shortlist (CSV)</button>
+        </div>
+        <input type="text" id="shareUrl" readonly aria-label="Share link" hidden>
+      </div>
+      <div id="slBody"></div>
+    </section>
+  </div>
+
+  <section class="notes" id="notes">
+    <p><b>Where this comes from.</b> All figures are from the public API behind <a href="https://yourivfsuccess.com.au/clinics" target="_blank" rel="noopener">yourivfsuccess.com.au</a> (National Perinatal Epidemiology and Statistics Unit, UNSW, from ANZARD data), downloaded 11 Dec 2026. Success rates are by the woman's age band, as the site shows them. "Likely range" is the site's own upper and lower bound for each rate.</p>
+    <p id="yearsNote"></p>
+    <p id="ownersNote"></p>
+    <p><b>Success index</b> is the clinic's average across births per treatment attempt, births per embryo transferred and pregnancies per attempt, in every age band, as a percentage of the national rate (100 = national average).</p>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const D = window.__IVF_DATA__;
+  const NAT = D.national;
+  const GROUPS = [
+    ["Monash IVF Group", "--g-monash", "Monash"], ["Virtus Health", "--g-virtus", "Virtus"], ["Genea", "--g-genea", "Genea"],
+    ["City Fertility", "--g-city", "City"], ["Adora Fertility", "--g-adora", "Adora"], ["Other group", "--g-other", "Other grp"],
+    ["Independent", "--g-indep", "Indep."], ["Public / university", "--g-public", "Public"],
+  ];
+  const GCOLOR = Object.fromEntries(GROUPS.map((g) => [g[0], g[1]]));
+  const gkey = (r) => (GCOLOR[r.g] ? r.g : "Other group");
+  const STATES = ["NSW", "VIC", "QLD", "WA", "SA", "ACT", "TAS", "NT"];
+  const VOL_LABEL = { 1: "0–250", 2: "250–500", 3: "500–1k", 4: "1k–2.5k", 5: "2.5k+" };
+  const STATUS = {
+    year3: "Full results", year2: "Two years of results", year1: "One year of results",
+    new_clinic: "New clinic, no results yet", not_approved: "Results not published", satellite: "Satellite clinic",
+  };
+  const MEASURES = {
+    "3": { name: "Births per treatment attempt", short: "Births per attempt", ages: ["Under 35", "35–38", "39–42"] },
+    "5": { name: "Pregnancies per treatment attempt", short: "Pregnancies per attempt", ages: ["Under 35", "35–38", "39–42"] },
+    "4": { name: "Births per embryo transferred", short: "Births per embryo", ages: ["Under 35", "35–38", "39–42"] },
+    "1": { name: "Births per complete egg retrieval cycle", short: "Births per egg cycle", ages: ["Under 35", "35–42"] },
+    "2": { name: "Births per first-ever egg retrieval cycle", short: "Births per first egg cycle", ages: ["Under 35", "35–42"] },
+  };
+  const PARTNER = "244";
+  const SL = [["target", "◎ Target"], ["contacted", "✉ Contacted"], ["talks", "↔ In talks"], ["partner", "★ Partner"], ["no", "✕ Not a fit"]];
+  const SL_LABEL = Object.fromEntries(SL);
+  const WEIGHTS = [
+    { k: "indep", label: "Independent owner", def: 40, help: "Independent clinics can say yes without a group head office. Independent 1, small group 0.6, Adora, City Fertility and Genea 0.4, public 0.3, Monash and Virtus 0.2." },
+    { k: "vol", label: "Patient volume", def: 30, help: "More treatment cycles a year means more patients who could get a PrepairIT report. Unknown size counts as 0.3." },
+    { k: "new", label: "Newer clinic", def: 15, help: "Clinics opened since 2019 are still building their patient experience. 2019 or later 1, 2010–2018 0.5, earlier 0.2." },
+    { k: "older", label: "Older patient mix", def: 15, help: "Share of cycles for women aged 40 and over, where preparation and history matter most. Unknown counts as 0." },
+  ];
+  const PRESETS = [
+    ["Balanced (default)", { indep: 40, vol: 30, new: 15, older: 15 }],
+    ["Independents first", { indep: 70, vol: 15, new: 10, older: 5 }],
+    ["Biggest clinics", { indep: 15, vol: 70, new: 5, older: 10 }],
+    ["New clinics", { indep: 25, vol: 15, new: 50, older: 10 }],
+  ];
+  const INDEP = { "Independent": 1, "Other group": 0.6, "Public / university": 0.3, "Adora Fertility": 0.4, "City Fertility": 0.4, "Genea": 0.4, "Monash IVF Group": 0.2, "Virtus Health": 0.2 };
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("ivfl:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("ivfl:" + k, JSON.stringify(v)); } catch {} },
+  };
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ord = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+  const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2600); };
+
+  // ---------- state ----------
+  const defaults = () => ({ q: "", model: "", vol: "", res: "", slf: "", states: [], groups: [], svcs: [], sort: "score", dir: -1, minBase: 100 });
+  let S = Object.assign(defaults(), store.get("state", {}));
+  let W = Object.assign(Object.fromEntries(WEIGHTS.map((w) => [w.k, w.def])), store.get("weights", {}));
+  let BM = Object.assign({ mine: PARTNER, peers: "state", cmp: [] }, store.get("bm", {}));
+  let LIST = store.get("list", null) || { [PARTNER]: { s: "partner", n: "", t: 0 } };
+  let ME = store.get("me", "");
+  let INCOMING = null;
+  const open = new Set();
+  const save = () => { store.set("state", S); store.set("weights", W); store.set("bm", BM); store.set("list", LIST); store.set("me", ME); };
+
+  // ---------- derived metrics ----------
+  const rows = D.clinics.map((c) => ({ ...c }));
+  const byId = new Map(rows.map((r) => [r.r, r]));
+  if (!byId.has(BM.mine)) BM.mine = PARTNER;
+  BM.cmp = BM.cmp.filter((id) => byId.has(id) && id !== BM.mine);
+  const mv = (r, k, i) => (r.m[k] ? r.m[k].b[i][0] : null);
+  const baseOf = (r, k) => (r.m[k] ? r.m[k].n : 0);
+  const sig = (r, k, i) => {
+    const m = r.m[k]; if (!m) return 0;
+    const [, lo, hi] = m.b[i]; const n = NAT.m[k][i];
+    return lo != null && lo > n ? 1 : hi != null && hi < n ? -1 : 0;
+  };
+  {
+    const olders = [];
+    rows.forEach((r) => {
+      r.older = r.mix ? (r.mix.age4044 || 0) + (r.mix.ageOver44 || 0) : null;
+      if (r.older != null) olders.push(r.older);
+      const ratios = [];
+      let up = 0, down = 0;
+      for (const k of ["3", "4", "5"]) if (r.m[k]) r.m[k].b.forEach(([v], i) => { const n = NAT.m[k][i]; if (n) ratios.push(v / n); });
+      for (const k of Object.keys(MEASURES)) if (r.m[k]) r.m[k].b.forEach((_, i) => { const s = sig(r, k, i); if (s > 0) up++; if (s < 0) down++; });
+      r.succ = ratios.length ? (ratios.reduce((a, b) => a + b, 0) / ratios.length) * 100 : null;
+      r.succBase = r.m["3"] ? r.m["3"].n : r.m["5"] ? r.m["5"].n : 0;
+      r.up = up; r.down = down;
+      r.nsvc = r.sv ? r.sv.length : null;
+      r.hasRes = !!(r.m["3"] || r.m["5"] || r.m["1"]);
+    });
+    const lo = Math.min(...olders), hi = Math.max(...olders);
+    rows.forEach((r) => {
+      r.f = {
+        indep: INDEP[gkey(r)] ?? 0.5,
+        vol: r.vr ? (r.vr - 1) / 4 : 0.3,
+        new: r.est >= 2019 ? 1 : r.est >= 2010 ? 0.5 : 0.2,
+        older: r.older == null ? 0 : (r.older - lo) / (hi - lo || 1),
+      };
+    });
+  }
+  NAT.older = (NAT.mix.age4044 || 0) + (NAT.mix.ageOver44 || 0);
+  function score() {
+    const tot = WEIGHTS.reduce((a, w) => a + (+W[w.k] || 0), 0) || 1;
+    rows.forEach((r) => { r.score = (WEIGHTS.reduce((a, w) => a + r.f[w.k] * (+W[w.k] || 0), 0) / tot) * 100; });
+  }
+  score();
+  const succOk = (r, min) => r.succ != null && r.succBase >= min;
+
+  // ---------- market table columns ----------
+  const rateCol = (k, i, label, sub, hideSm) => ({
+    key: `m${k}_${i}`, label, sub, group: k, rate: true, rankable: true, hideSm,
+    get: (r) => (baseOf(r, k) >= S.minBase ? mv(r, k, i) : null),
+    cell: (r) => {
+      const v = mv(r, k, i);
+      if (v == null) return `<span class="na">–</span>`;
+      const s = sig(r, k, i);
+      const mark = s > 0 ? `<span class="sig up" title="Clearly above national ${NAT.m[k][i]}%">▲</span>` : s < 0 ? `<span class="sig down" title="Clearly below national ${NAT.m[k][i]}%">▼</span>` : `<span class="sig" aria-hidden="true">&nbsp;&nbsp;</span>`;
+      const thin = baseOf(r, k) < S.minBase;
+      return thin ? `<span class="thin" title="Based on ${baseOf(r, k)} attempts, under the ${S.minBase} needed to rank">${v.toFixed(1)}</span>${mark}` : `${v.toFixed(1)}${mark}`;
+    },
+  });
+  const slPill = (id) => (LIST[id] ? `<span class="pill s-${LIST[id].s}">${esc(SL_LABEL[LIST[id].s])}</span>` : "");
+  const COLS = [
+    { key: "name", label: "Clinic", l: true, sticky: true, get: (r) => r.name.toLowerCase(),
+      cell: (r) => `<div class="cname"><b>${esc(r.name)}${r.r === BM.mine ? '<span class="tag mine">Benchmarked</span>' : ""} ${slPill(r.r)}</b><span>${esc(r.sub)} ${esc(r.st)} ${esc(r.pc)} · <span class="status">${esc(STATUS[r.status] || r.status)}</span></span></div>` },
+    { key: "g", label: "Owner", l: true, hideSm: true, get: (r) => r.g, cell: (r) => `<span class="owner"><span class="gdot" style="--c:var(${GCOLOR[gkey(r)]})"></span>${esc(r.g)}</span>` },
+    { key: "st", label: "State", l: true, hideSm: true, get: (r) => r.st, cell: (r) => esc(r.st) },
+    { key: "vr", label: "Cycles", sub: "a year", hideSm: true, get: (r) => r.vr, cell: (r) => (r.vr ? `<span class="num">${VOL_LABEL[r.vr]}</span>` : `<span class="na">–</span>`) },
+    { key: "est", label: "Opened", hideSm: true, get: (r) => r.est, cell: (r) => `<span class="num">${r.est ?? "–"}</span>` },
+    { key: "score", label: "Target score", sub: "PrepairIT fit", get: (r) => r.score,
+      cell: (r) => `<span class="score"><span class="bar"><i style="width:${r.score.toFixed(0)}%"></i></span><b>${r.score.toFixed(0)}</b></span>` },
+    { key: "succ", label: "Success index", sub: "100 = national", get: (r) => (succOk(r, S.minBase) ? r.succ : null),
+      cell: (r) => {
+        if (r.succ == null) return `<span class="na">–</span>`;
+        const v = succOk(r, S.minBase) ? `<span class="num">${r.succ.toFixed(0)}</span>` : `<span class="num thin" title="Based on ${r.succBase} attempts, under the ${S.minBase} needed to rank">${r.succ.toFixed(0)}</span>`;
+        return `${v}${r.up ? `<span class="sig up" title="${r.up} rate(s) clearly above national">▲${r.up}</span>` : ""}${r.down ? `<span class="sig down" title="${r.down} rate(s) clearly below national">▼${r.down}</span>` : ""}`;
+      } },
+    rateCol("3", 0, "<35", "", false), rateCol("3", 1, "35–38", "", true), rateCol("3", 2, "39–42", "", true),
+    rateCol("5", 0, "Pregnancy", "per attempt <35", true),
+    rateCol("4", 0, "Per embryo", "births <35", true),
+    rateCol("1", 0, "Per egg cycle", "births <35", true),
+    { key: "older", label: "Aged 40+", sub: "% of cycles", hideSm: true, get: (r) => r.older, cell: (r) => (r.older == null ? `<span class="na">–</span>` : `<span class="num">${r.older.toFixed(0)}%</span>`) },
+    { key: "nsvc", label: "Services", sub: "of 15", hideSm: true, get: (r) => r.nsvc, cell: (r) => (r.nsvc == null ? `<span class="na" title="Clinic did not provide a service list">n/a</span>` : `<span class="num">${r.nsvc}</span>`) },
+  ];
+  const colBy = (k) => COLS.find((c) => c.key === k);
+  const RANKBY = [
+    ["score", "Target score"], ["succ", "Success index"], ["m3_0", "Births per attempt, under 35"], ["m3_1", "Births per attempt, 35–38"],
+    ["m3_2", "Births per attempt, 39–42"], ["m5_0", "Pregnancies per attempt, under 35"], ["m4_0", "Births per embryo, under 35"],
+    ["m1_0", "Births per egg cycle, under 35"], ["vr", "Size"], ["older", "Share aged 40+"], ["nsvc", "Number of services"],
+    ["est", "Year opened"], ["name", "Clinic name"], ["g", "Owner"], ["st", "State"],
+  ];
+  const TEXT_COLS = ["name", "g", "st"];
+  if (!colBy(S.sort)) { S.sort = "score"; S.dir = -1; }
+  const sortLabel = () => (RANKBY.find((x) => x[0] === S.sort) || [S.sort, colBy(S.sort).label])[1];
+
+  // ---------- filter, sort, rank ----------
+  function filtered() {
+    const q = S.q.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (q && !`${r.name} ${r.sub} ${r.pc} ${r.g} ${r.st} ${r.model}`.toLowerCase().includes(q)) return false;
+      if (S.states.length && !S.states.includes(r.st)) return false;
+      if (S.groups.length && !S.groups.includes(gkey(r))) return false;
+      if (S.model && r.model !== S.model) return false;
+      if (S.vol && String(r.vr) !== S.vol) return false;
+      if (S.res === "yes" && !r.hasRes) return false;
+      if (S.res === "no" && r.hasRes) return false;
+      if (S.slf === "any" && !LIST[r.r]) return false;
+      if (S.slf === "none" && LIST[r.r]) return false;
+      if (S.slf && !["any", "none"].includes(S.slf) && (!LIST[r.r] || LIST[r.r].s !== S.slf)) return false;
+      if (S.svcs.length && !(r.sv && S.svcs.every((s) => r.sv.includes(s)))) return false;
+      return true;
+    });
+  }
+  function sorter(key, dir) {
+    const get = colBy(key).get;
+    return (a, b) => {
+      const va = get(a), vb = get(b);
+      if (va == null && vb == null) return a.name.localeCompare(b.name);
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      if (va < vb) return -dir;
+      if (va > vb) return dir;
+      return a.name.localeCompare(b.name);
+    };
+  }
+  function ranks(sorted) {
+    // The rank column follows the current sort: position in the shown list and within each state.
+    // Equal values share a rank (shown as =N); clinics with no rankable value get none.
+    const get = colBy(S.sort).get, text = TEXT_COLS.includes(S.sort);
+    const all = new Map(), inState = new Map(), stc = {}, last = {};
+    let n = 0, prev = { v: undefined, rank: 0 };
+    sorted.forEach((r) => {
+      const v = get(r);
+      if (v == null) return;
+      n++;
+      const rank = !text && v === prev.v ? prev.rank : n;
+      all.set(r.r, rank); prev = { v, rank };
+      stc[r.st] = (stc[r.st] || 0) + 1;
+      const sl = last[r.st];
+      const srank = !text && sl && sl.v === v ? sl.rank : stc[r.st];
+      inState.set(r.r, srank); last[r.st] = { v, rank: srank };
+    });
+    const tied = new Map(), stTied = new Map();
+    all.forEach((v) => tied.set(v, (tied.get(v) || 0) + 1));
+    inState.forEach((v, id) => { const k = byId.get(id).st + v; stTied.set(k, (stTied.get(k) || 0) + 1); });
+    return {
+      n, stc,
+      show: (id) => { const a = all.get(id); return a == null ? null : (tied.get(a) > 1 ? "=" : "") + a; },
+      showSt: (id) => { const v = inState.get(id); return v == null ? null : (stTied.get(byId.get(id).st + v) > 1 ? "=" : "") + v; },
+    };
+  }
+
+  // ---------- market rendering ----------
+  function renderHead() {
+    const g = (k) => COLS.filter((c) => c.group === k).length;
+    $("#thead").innerHTML = `
+      <tr class="groups-row">
+        <th class="grp sticky"></th><th class="grp sticky2"></th><th class="grp sm-hide" colspan="4"></th><th class="grp" colspan="2"></th>
+        <th class="grp" colspan="${g("3")}"><span class="sm-hide">Births per treatment attempt (%)</span></th>
+        <th class="grp sm-hide" colspan="3">Other rates, under 35 (%)</th><th class="grp sm-hide" colspan="2"></th>
+      </tr>
+      <tr class="labels">
+        <th class="sticky" title="Rank in the current sort: ${esc(sortLabel())}"><button type="button" tabindex="-1" style="cursor:default">Rank<span class="sub">in state</span></button></th>
+        ${COLS.map((c) => `<th class="${c.l ? "l" : ""}${c.sticky ? " sticky2" : ""}${c.hideSm ? " sm-hide" : ""}" ${S.sort === c.key ? `aria-sort="${S.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${c.key}">${c.label}${c.sub ? `<span class="sub">${c.sub}</span>` : ""}</button></th>`).join("")}
+      </tr>`;
+    $("#thead").querySelectorAll("button[data-sort]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const k = b.dataset.sort;
+        if (S.sort === k) S.dir = -S.dir;
+        else { S.sort = k; S.dir = TEXT_COLS.includes(k) ? 1 : -1; }
+        save(); renderMarket();
+      }));
+  }
+
+  function renderTable(sorted, rk) {
+    const ncol = COLS.length + 1;
+    if (!sorted.length) {
+      $("#tbody").innerHTML = `<tr><td colspan="${ncol}" class="empty">No clinics match these filters. Clear a filter or two to see more.</td></tr>`;
+      return;
+    }
+    $("#tbody").innerHTML = sorted.map((r) => {
+      const isOpen = open.has(r.r);
+      const a = rk.show(r.r), s = rk.showSt(r.r);
+      return `<tr class="row${r.r === BM.mine ? " mine-row" : ""}" data-id="${r.r}" tabindex="0" aria-expanded="${isOpen}">
+        <td class="sticky rank" title="${a ? `Rank ${a} of ${rk.n} by ${esc(sortLabel().toLowerCase())} · ${s} of ${rk.stc[r.st]} in ${r.st}` : "Not ranked on this column"}">${a ? `${a}<span class="st">${r.st} ${s}</span>` : "–"}</td>
+        ${COLS.map((c) => `<td class="${c.l ? "l" : ""}${c.rate ? " rate" : ""}${c.sticky ? " sticky2" : ""}${c.hideSm ? " sm-hide" : ""}">${c.cell(r)}</td>`).join("")}
+      </tr>${isOpen ? `<tr class="detail"><td colspan="${ncol}">${detail(r)}</td></tr>` : ""}`;
+    }).join("");
+    $("#tbody").querySelectorAll("tr.row").forEach((tr) => {
+      const toggle = () => {
+        const id = tr.dataset.id;
+        open.has(id) ? open.delete(id) : open.add(id);
+        renderMarket();
+        const again = $(`#tbody tr.row[data-id="${id}"]`);
+        if (again) again.focus({ preventScroll: true });
+      };
+      tr.addEventListener("click", (e) => { if (!e.target.closest("a,button,select,textarea,input")) toggle(); });
+      tr.addEventListener("keydown", (e) => { if (e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); } });
+    });
+  }
+
+  function ciChart(r) {
+    const ks = Object.keys(MEASURES).filter((k) => r.m[k]);
+    if (!ks.length) return `<p class="small muted">This clinic has no published success rates yet (${esc(STATUS[r.status] || r.status)}).</p>`;
+    const Wd = 460, L = 68, R = 12, rowH = 18, gapH = 26;
+    let y = 8, out = "";
+    const x = (v) => L + (Math.max(0, Math.min(100, v)) / 100) * (Wd - L - R);
+    ks.forEach((k) => {
+      const m = r.m[k];
+      out += `<text class="lbl" x="0" y="${y + 10}">${esc(MEASURES[k].name)}</text><text x="${Wd - R}" y="${y + 10}" text-anchor="end">based on ${m.n}</text>`;
+      y += gapH - 8;
+      m.b.forEach(([v, lo, hi], i) => {
+        const n = NAT.m[k][i], cy = y + rowH / 2;
+        out += `<text x="0" y="${cy + 4}">${MEASURES[k].ages[i]}</text>`;
+        out += `<line class="range" x1="${x(lo ?? v)}" x2="${x(hi ?? v)}" y1="${cy}" y2="${cy}"><title>Likely range ${lo}–${hi}%</title></line>`;
+        out += `<line class="nat" x1="${x(n)}" x2="${x(n)}" y1="${cy - 7}" y2="${cy + 7}"><title>National ${n}%</title></line>`;
+        out += `<circle class="dot" cx="${x(v)}" cy="${cy}" r="5"><title>${esc(r.name)} ${v}% (national ${n}%)</title></circle>`;
+        y += rowH;
+      });
+      y += 10;
+    });
+    let grid = "";
+    [0, 25, 50, 75, 100].forEach((t) => { grid += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="0" y2="${y}"></line><text x="${x(t)}" y="${y + 13}" text-anchor="middle">${t}%</text>`; });
+    return `<svg class="ci" viewBox="0 0 ${Wd} ${y + 18}" role="img" aria-label="Success rates for ${esc(r.name)} against national rates">${grid}${out}</svg>
+      <div class="legend"><span><i style="width:9px;height:9px;border-radius:50%;background:var(--accent)"></i>Clinic</span><span><i style="width:18px;height:6px;border-radius:3px;background:var(--accent);opacity:.3"></i>Likely range</span><span><i style="width:2px;height:12px;background:var(--ink)"></i>National</span></div>`;
+  }
+
+  function mixRows(r) {
+    if (!r.mix) return `<p class="small muted">No patient profile published.</p>`;
+    const items = [
+      ["Under 30", "ageUnder30"], ["30–34", "age3034"], ["35–39", "age3539"], ["40–44", "age4044"], ["45 and over", "ageOver44"],
+      ["First-time IVF", "firstTimeIvf"], ["Had a baby before", "cyclesToPatientPrevBaby"], ["Female factor", "causeInfertilityFemale"],
+      ["Male factor", "causeInfertilityMale"], ["Both partners", "causeInfertilityBoth"], ["Unexplained", "causeInfertilityUnexplained"],
+      ["Cycles with PGT", "pgtPercent"], ["Single embryo transfer", "singleEmbryoTransfers"], ["Twins or triplets", "multipleBirthRate"],
+      ["Cancelled before retrieval", "cancelledCycles"],
+    ];
+    return `<div class="mix">${items.map(([l, k]) => {
+      const v = r.mix[k], n = NAT.mix[k];
+      if (v == null) return "";
+      return `<div class="mrow" title="${l}: ${v}% (national ${n}%)"><span>${l}</span><span class="mtrack"><i style="width:${Math.min(100, v)}%"></i>${n != null ? `<u style="left:calc(${Math.min(100, n)}% - 1px)"></u>` : ""}</span><span class="mval">${v.toFixed(0)}%</span></div>`;
+    }).join("")}</div>
+    <div class="legend"><span><i style="width:16px;height:8px;background:var(--accent)"></i>Clinic</span><span><i style="width:2px;height:12px;background:var(--ink)"></i>National</span></div>`;
+  }
+
+  function markEditor(r) {
+    const cur = LIST[r.r];
+    return `<div class="mark">
+      <div class="row"><label class="eyebrow" for="mk-${r.r}">Shortlist</label>
+        <select id="mk-${r.r}" data-mark="${r.r}"><option value="">Not on the list</option>${SL.map(([k, l]) => `<option value="${k}" ${cur && cur.s === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <textarea id="nt-${r.r}" data-note="${r.r}" placeholder="Notes (who to call, what they said, next step)" ${cur ? "" : "disabled"}>${esc(cur ? cur.n : "")}</textarea>
+    </div>`;
+  }
+
+  function ownerLine(r) {
+    const o = r.own;
+    if (!o) return esc(r.g);
+    return `${esc(r.g)}${o.note ? ` · <span class="muted">${esc(o.note)}</span>` : ""}${o.src ? ` (<a href="${esc(o.src)}" target="_blank" rel="noopener">source</a>${o.conf ? `, ${esc(o.conf)} confidence` : ""})` : ""}`;
+  }
+
+  function detail(r) {
+    const site = r.web ? (r.web.startsWith("http") ? r.web : "https://" + r.web) : "";
+    const svc = r.sv
+      ? `<ul class="svc">${D.services.map(([k, l]) => `<li class="${r.sv.includes(k) ? "" : "no"}">${esc(l)}</li>`).join("")}</ul>`
+      : `<p class="small muted">The clinic did not give YourIVFSuccess a current list of services.</p>`;
+    return `<div class="dgrid">
+      <section>
+        <h3>${esc(r.name)}</h3>
+        <div class="dactions">
+          <button class="btn small" type="button" data-act="bench" data-id="${r.r}">Benchmark this clinic</button>
+          ${r.r !== BM.mine ? `<button class="btn small ghost" type="button" data-act="cmp" data-id="${r.r}">Compare with ${esc(byId.get(BM.mine).name)}</button>` : ""}
+        </div>
+        ${markEditor(r)}
+        <dl class="facts">
+          <dt>Owner</dt><dd><span class="gdot" style="--c:var(${GCOLOR[gkey(r)]})"></span>${ownerLine(r)} · ${esc(r.model)}</dd>
+          <dt>Address</dt><dd>${esc(r.a)}, ${esc(r.sub)} ${esc(r.st)} ${esc(r.pc)}</dd>
+          <dt>Website</dt><dd>${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${esc(r.web.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : "–"}</dd>
+          <dt>Opened</dt><dd>${r.est ?? "–"}</dd>
+          <dt>Size</dt><dd>${r.vol ? esc(r.vol) + " treatment cycles a year" : "Not published"}</dd>
+          <dt>Results</dt><dd>${esc(STATUS[r.status] || r.status)}</dd>
+          <dt>Profile</dt><dd><a href="https://yourivfsuccess.com.au/clinics/${esc(r.r)}" target="_blank" rel="noopener">YourIVFSuccess page</a></dd>
+          <dt>Target fit</dt><dd>${WEIGHTS.map((w) => `${w.label} ${r.f[w.k].toFixed(2)}`).join(" · ")}</dd>
+        </dl>
+        <h3>Services</h3>
+        ${svc}
+      </section>
+      <section><h3>Success rates against national</h3>${ciChart(r)}</section>
+      <section><h3>Patients and practice</h3>${mixRows(r)}</section>
+    </div>`;
+  }
+
+  function renderMatrix() {
+    const counts = {}, active = S.states.length === 1 && S.groups.length === 1 ? S.states[0] + "|" + S.groups[0] : "";
+    let max = 0;
+    rows.forEach((r) => { const k = r.st + "|" + gkey(r); counts[k] = (counts[k] || 0) + 1; max = Math.max(max, counts[k]); });
+    const cols = GROUPS.filter(([g]) => rows.some((r) => gkey(r) === g));
+    let h = `<table class="matrix"><thead><tr><th class="rowh"></th>${cols.map(([g, c, s]) => `<th title="${esc(g)}"><span class="gdot" style="--c:var(${c})"></span>${s}</th>`).join("")}<th>Total</th></tr></thead><tbody>`;
+    STATES.forEach((st) => {
+      h += `<tr><th class="rowh">${st}</th>`;
+      cols.forEach(([g]) => {
+        const n = counts[st + "|" + g] || 0;
+        const a = n ? 12 + (n / max) * 78 : 0;
+        const names = rows.filter((r) => r.st === st && gkey(r) === g).map((r) => r.name).join("\n");
+        h += `<td><button type="button" class="${n ? "" : "zero"} ${a > 55 ? "on-dark" : ""} ${active === st + "|" + g ? "sel" : ""}" style="--a:${a}%" ${n ? `data-st="${st}" data-g="${esc(g)}" title="${esc(g)} in ${st}: ${n}\n${esc(names)}"` : "disabled"} aria-label="${n} ${esc(g)} clinics in ${st}">${n || "·"}</button></td>`;
+      });
+      h += `<td class="tot">${rows.filter((r) => r.st === st).length}</td></tr>`;
+    });
+    $("#matrix").innerHTML = h + `</tbody></table>`;
+    $("#matrix").querySelectorAll("button[data-st]").forEach((b) => b.addEventListener("click", () => {
+      const same = active === b.dataset.st + "|" + b.dataset.g;
+      S.states = same ? [] : [b.dataset.st]; S.groups = same ? [] : [b.dataset.g];
+      save(); renderMarket();
+      if (!same) $("#tbl").scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+  }
+
+  function renderGroups() {
+    const counts = GROUPS.map(([g, c]) => [g, c, rows.filter((r) => gkey(r) === g).length]).filter((x) => x[2]).sort((a, b) => b[2] - a[2]);
+    const max = Math.max(...counts.map((x) => x[2]));
+    $("#groups").innerHTML = counts.map(([g, c, k]) => {
+      const big = rows.filter((r) => gkey(r) === g && r.vr >= 4).length;
+      return `<div class="gbar" title="${k} of ${rows.length} clinics; ${big} run over 1,000 cycles a year"><button type="button" data-g="${esc(g)}"><span class="gdot" style="--c:var(${c})"></span>${esc(g)}</button><span class="fill" style="--c:var(${c});width:${(k / max) * 100}%"></span><span class="num">${k}</span></div>`;
+    }).join("") + `<p class="small muted">${rows.length} clinics in all. Bars count clinic sites, not patient numbers.</p>`;
+    $("#groups").querySelectorAll("button[data-g]").forEach((b) => b.addEventListener("click", () => {
+      const g = b.dataset.g;
+      S.groups = S.groups.length === 1 && S.groups[0] === g ? [] : [g];
+      save(); renderMarket();
+    }));
+  }
+
+  function chips(el, items, key, render1) {
+    el.innerHTML = items.map(([v, label]) => `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${S[key].includes(v)}">${render1 ? render1(v, label) : esc(label)}</button>`).join("");
+    el.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+      const v = b.dataset.v;
+      S[key] = S[key].includes(v) ? S[key].filter((x) => x !== v) : [...S[key], v];
+      save(); renderMarket();
+    }));
+  }
+
+  function renderSlFilter() {
+    const opts = [["", "Any clinic"], ["any", "On our list"], ["none", "Not on our list"], ...SL.map(([k, l]) => [k, l])];
+    $("#slf").innerHTML = opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
+    $("#slf").value = S.slf;
+  }
+
+  function syncControls() {
+    $("#q").value = S.q; $("#model").value = S.model; $("#vol").value = S.vol; $("#res").value = S.res;
+    $("#rankby").value = S.sort; $("#minBase").value = String(S.minBase); $("#slf").value = S.slf;
+  }
+
+  let lastSorted = [];
+  function renderMarket() {
+    const list = filtered();
+    const sorted = list.slice().sort(sorter(S.sort, S.dir));
+    lastSorted = sorted;
+    const rk = ranks(sorted);
+    chips($("#stateChips"), STATES.map((s) => [s, `${s} ${rows.filter((r) => r.st === s).length}`]), "states");
+    chips($("#groupChips"), GROUPS.filter(([g]) => rows.some((r) => gkey(r) === g)).map(([g]) => [g, g]), "groups", (v, l) => `<span class="gdot" style="--c:var(${GCOLOR[v]})"></span>${esc(l)}`);
+    chips($("#svcChips"), D.services.map(([k, l]) => [k, l]), "svcs");
+    renderMatrix();
+    renderHead();
+    renderTable(sorted, rk);
+    $("#rankby").value = S.sort;
+    const dirWord = TEXT_COLS.includes(S.sort) ? (S.dir > 0 ? "A to Z" : "Z to A") : S.dir > 0 ? "lowest first" : "highest first";
+    $("#count").textContent = `${list.length} of ${rows.length} clinics shown · ranked by ${sortLabel().toLowerCase()}, ${dirWord} · click a row for the full profile`;
+  }
+
+  // ---------- CSV ----------
+  function downloadCsv(name, header, lines) {
+    const q = (v) => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const text = [header, ...lines].map((l) => l.map(q).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  function clinicCsvRow(r) {
+    const rates = [];
+    for (const k of ["3", "5", "4", "1", "2"]) MEASURES[k].ages.forEach((_, i) => rates.push(mv(r, k, i)));
+    return [r.name, r.g, r.model, r.st, r.sub, r.pc, r.web, r.est, r.vol, STATUS[r.status] || r.status, r.score.toFixed(1), r.succ == null ? "" : r.succ.toFixed(1), r.succBase || "", ...rates, r.older == null ? "" : r.older.toFixed(1), r.nsvc ?? "", LIST[r.r] ? SL_LABEL[LIST[r.r].s].slice(2) : "", LIST[r.r] ? LIST[r.r].n : ""];
+  }
+  function csvHeader() {
+    const h = ["Clinic", "Owner", "Category", "State", "Suburb", "Postcode", "Website", "Opened", "Cycles a year", "Results", "Target score", "Success index", "Attempts behind success index"];
+    for (const k of ["3", "5", "4", "1", "2"]) MEASURES[k].ages.forEach((a) => h.push(`${MEASURES[k].short} ${a} (%)`));
+    return [...h, "Aged 40+ (%)", "Services (of 15)", "Shortlist", "Notes"];
+  }
+
+  // ---------- benchmark ----------
+  const pct = (v) => `${v.toFixed(1)}%`;
+  const METRICS = (() => {
+    const out = [];
+    out.push({ key: "succ", grp: "Overall", label: "Success index", hint: "100 = national average", dir: 1, succ: true, get: (r) => r.succ, base: (r) => r.succBase, nat: 100, fmt: (v) => v.toFixed(0) });
+    for (const k of ["3", "5", "4", "1", "2"]) MEASURES[k].ages.forEach((a, i) => out.push({
+      key: `m${k}_${i}`, grp: MEASURES[k].name, label: a, dir: 1, succ: true, get: (r) => mv(r, k, i), base: (r) => baseOf(r, k), nat: NAT.m[k][i], fmt: pct, sig: (r) => sig(r, k, i),
+    }));
+    const mixM = (key, label, dir, hint) => ({ key, grp: "How the clinic practises", label, hint, dir, get: (r) => (r.mix ? r.mix[key] : null), nat: NAT.mix[key], fmt: pct });
+    out.push(mixM("singleEmbryoTransfers", "Single embryo transfers", 1, "higher is the safer practice"));
+    out.push(mixM("multipleBirthRate", "Births that were twins or triplets", -1, "lower is better"));
+    out.push(mixM("cancelledCycles", "Cycles cancelled before egg collection", -1, "lower is better"));
+    out.push(mixM("pgtPercent", "Cycles with genetic testing (PGT)", 0));
+    const pat = (key, label) => ({ key, grp: "Patients", label, dir: 0, get: (r) => (r.mix ? r.mix[key] : null), nat: NAT.mix[key], fmt: pct });
+    out.push({ key: "older", grp: "Patients", label: "Women aged 40 and over", dir: 0, get: (r) => r.older, nat: NAT.older, fmt: pct });
+    out.push(pat("firstTimeIvf", "First-time IVF patients"));
+    out.push(pat("cyclesToPatientPrevBaby", "Patients who already had a baby"));
+    out.push(pat("causeInfertilityMale", "Male factor only"));
+    out.push(pat("causeInfertilityUnexplained", "Unexplained infertility"));
+    out.push({ key: "vr", grp: "Size and services", label: "Treatment cycles a year", dir: 0, get: (r) => r.vr, nat: null, fmt: (v) => VOL_LABEL[v] });
+    out.push({ key: "nsvc", grp: "Size and services", label: "Services offered (of 15)", dir: 0, get: (r) => r.nsvc, nat: null, fmt: (v) => String(v) });
+    return out;
+  })();
+
+  function peerSet(mine) {
+    const p = BM.peers;
+    let set = rows;
+    if (p === "state") set = rows.filter((r) => r.st === mine.st);
+    else if (p === "size") set = rows.filter((r) => r.vr && r.vr === mine.vr);
+    else if (p === "indep") set = rows.filter((r) => gkey(r) === "Independent");
+    else if (p === "owner") set = rows.filter((r) => gkey(r) === gkey(mine));
+    else if (p === "filters") set = filtered();
+    return set.filter((r) => r.r !== mine.r);
+  }
+  const peerName = (mine) => ({
+    all: "all clinics", state: `${mine.st} clinics`, size: `clinics of the same size (${VOL_LABEL[mine.vr] || "unknown"} cycles a year)`,
+    indep: "independent clinics", owner: `${gkey(mine)} clinics`, filters: "clinics shown in the market table",
+  }[BM.peers]);
+
+  function evalMetric(m, mine, peers) {
+    const min = +BM.min;
+    const okFor = (r) => !m.succ || (m.base(r) >= min);
+    const vals = peers.filter((r) => m.get(r) != null && okFor(r)).map((r) => ({ r, v: m.get(r) }));
+    const v = m.get(mine);
+    const res = { v, n: vals.length + (v != null ? 1 : 0), vals, thin: m.succ && v != null && m.base(mine) < min };
+    if (v == null) return res;
+    const sortedV = vals.map((x) => x.v).sort((a, b) => a - b);
+    res.median = sortedV.length ? (sortedV.length % 2 ? sortedV[(sortedV.length - 1) / 2] : (sortedV[sortedV.length / 2 - 1] + sortedV[sortedV.length / 2]) / 2) : null;
+    if (m.dir !== 0) {
+      res.rank = 1 + vals.filter((x) => (m.dir > 0 ? x.v > v : x.v < v)).length;
+      res.tied = vals.some((x) => x.v === v);
+      const pos = res.n > 1 ? (res.rank - 1) / (res.n - 1) : 0;
+      res.q = res.n < 4 ? "" : pos <= 0.25 ? "top" : pos >= 0.75 ? "bottom" : "mid";
+    } else {
+      res.below = vals.filter((x) => x.v < v).length;
+    }
+    return res;
+  }
+
+  function strip(m, res, mine, cmps) {
+    const all = res.vals.map((x) => x.v).concat([res.v], cmps.map((c) => m.get(c)).filter((v) => v != null));
+    if (m.nat != null) all.push(m.nat);
+    let lo = Math.min(...all), hi = Math.max(...all);
+    if (m.fmt === pct) { lo = Math.max(0, Math.floor(lo / 10) * 10); hi = Math.min(100, Math.ceil(hi / 10) * 10); }
+    if (hi === lo) { hi = lo + 1; lo = lo - 1; }
+    const Wd = 260, pad = 6, x = (v) => pad + ((v - lo) / (hi - lo)) * (Wd - pad * 2);
+    let s = `<line class="axis" x1="${pad}" x2="${Wd - pad}" y1="15" y2="15"></line>`;
+    res.vals.forEach(({ r, v }) => { s += `<rect class="peer" x="${x(v) - 1}" y="8" width="2" height="14"><title>${esc(r.name)}: ${esc(m.fmt(v))}</title></rect>`; });
+    if (res.median != null) s += `<line class="med" x1="${x(res.median)}" x2="${x(res.median)}" y1="3" y2="27"><title>Middle of the group: ${esc(m.fmt(res.median))}</title></line>`;
+    if (m.nat != null) s += `<line class="nat" x1="${x(m.nat)}" x2="${x(m.nat)}" y1="3" y2="27"><title>National: ${esc(m.fmt(m.nat))}</title></line>`;
+    cmps.forEach((c, i) => {
+      const v = m.get(c); if (v == null) return;
+      const cx = x(v), t = `<title>${esc(c.name)}: ${esc(m.fmt(v))}</title>`;
+      if (i === 0) s += `<rect class="cmp c1" x="${cx - 4.5}" y="10.5" width="9" height="9">${t}</rect>`;
+      else if (i === 1) s += `<path class="cmp c2" d="M${cx},9 L${cx + 5.5},19.5 L${cx - 5.5},19.5 Z">${t}</path>`;
+      else s += `<path class="cmp c3" d="M${cx},9 L${cx + 5.5},15 L${cx},21 L${cx - 5.5},15 Z">${t}</path>`;
+    });
+    s += `<circle class="me" cx="${x(res.v)}" cy="15" r="6"><title>${esc(mine.name)}: ${esc(m.fmt(res.v))}</title></circle>`;
+    s += `<text x="${pad}" y="31" text-anchor="start">${esc(m.fmt(lo))}</text><text x="${Wd - pad}" y="31" text-anchor="end">${esc(m.fmt(hi))}</text>`;
+    return `<svg class="strip" viewBox="0 -2 ${Wd} 36" role="img" aria-label="${esc(mine.name)} against ${res.vals.length} clinics">${s}</svg>`;
+  }
+
+  const SHAPES = [
+    `<svg class="shape" viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9" fill="var(--c1)"></rect></svg>`,
+    `<svg class="shape" viewBox="0 0 10 10"><path d="M5,0 L10,10 L0,10 Z" fill="var(--c2)"></path></svg>`,
+    `<svg class="shape" viewBox="0 0 10 10"><path d="M5,0 L10,5 L5,10 L0,5 Z" fill="var(--c3)"></path></svg>`,
+  ];
+
+  function renderBenchmark() {
+    const mine = byId.get(BM.mine);
+    const cmps = BM.cmp.map((id) => byId.get(id)).filter(Boolean);
+    const peers = peerSet(mine);
+    $("#bmMine").value = BM.mine; $("#bmPeers").value = BM.peers; $("#bmMin").value = String(BM.min);
+    $("#bmAdd").innerHTML = `<option value="">${cmps.length >= 3 ? "Three clinics added (remove one to add another)" : "Add a clinic…"}</option>` +
+      STATES.map((st) => `<optgroup label="${st}">${rows.filter((r) => r.st === st && r.r !== BM.mine && !BM.cmp.includes(r.r)).sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.r}">${esc(r.name)}</option>`).join("")}</optgroup>`).join("");
+    $("#bmAdd").disabled = cmps.length >= 3;
+    $("#bmCmp").innerHTML = cmps.map((c, i) => `<span class="chip">${SHAPES[i]}${esc(c.name)}<button type="button" data-act="rmcmp" data-id="${c.r}" aria-label="Remove ${esc(c.name)}">×</button></span>`).join("");
+
+    const evals = METRICS.map((m) => ({ m, res: evalMetric(m, mine, peers) }));
+    const succE = evals.filter((e) => e.m.succ && e.m.key !== "succ" && e.res.v != null);
+    const top = succE.filter((e) => e.res.q === "top").length, bottom = succE.filter((e) => e.res.q === "bottom").length;
+    const up = succE.filter((e) => e.m.sig && e.m.sig(mine) > 0).length, down = succE.filter((e) => e.m.sig && e.m.sig(mine) < 0).length;
+    const si = evals[0].res;
+    const withRes = peers.filter((r) => r.succ != null && r.succBase >= +BM.min).length;
+    let summary;
+    if (!mine.hasRes) summary = `${esc(mine.name)} has no published success rates yet (${esc(STATUS[mine.status] || mine.status)}), so only practice, patient and size measures can be compared.`;
+    else summary = `Against ${withRes} ${esc(peerName(mine))} with enough attempts to count, ${esc(mine.name)} is in the <b>top quarter on ${top}</b> and the <b>bottom quarter on ${bottom}</b> of its ${succE.length} published success rates. ${up ? `${up} ${up === 1 ? "rate is" : "rates are"} clearly above the national rate` : "No rate is clearly above the national rate"}${down ? `, ${down} clearly below` : ", none clearly below"}.${si.thin ? ` Its own figures rest on ${mine.succBase} attempts, so treat the ranks as a guide.` : ""}`;
+    const tile = (big, small) => `<div class="tile"><b>${big}</b><span>${small}</span></div>`;
+    const m30 = evals.find((e) => e.m.key === "m3_0").res;
+
+    let body = "";
+    let grp = "";
+    const cmpCols = cmps.length;
+    evals.forEach(({ m, res }) => {
+      if (m.grp !== grp) {
+        grp = m.grp;
+        body += `<tr class="gh"><td colspan="${6 + cmpCols}">${esc(grp)}</td></tr>`;
+      }
+      const label = `${esc(m.label)}${m.hint ? `<span class="small muted" style="display:block">${esc(m.hint)}</span>` : ""}`;
+      if (res.v == null) {
+        body += `<tr><td class="l">${label}</td><td class="v me"><span class="na">–</span></td><td colspan="${4 + cmpCols}" class="l small muted">Not published for ${esc(mine.name)}</td></tr>`;
+        return;
+      }
+      const s = m.sig ? m.sig(mine) : 0;
+      const sigTxt = s > 0 ? `<span class="sig up" title="Clearly above national">▲</span>` : s < 0 ? `<span class="sig down" title="Clearly below national">▼</span>` : "";
+      let rk;
+      if (m.dir !== 0) {
+        const pill = res.q === "top" ? `<span class="qpill top">▲ Top quarter</span>` : res.q === "bottom" ? `<span class="qpill bottom">▼ Bottom quarter</span>` : res.q === "mid" ? `<span class="qpill">Middle half</span>` : "";
+        rk = `<div class="rk"><b>${res.tied ? "=" : ""}${ord(res.rank)} of ${res.n}</b>${pill}</div>`;
+      } else {
+        const share = res.vals.length ? Math.round((res.below / res.vals.length) * 100) : null;
+        const words = share == null ? "–" : res.below === res.vals.length ? "highest in the group" : res.vals.every((x) => x.v > res.v) ? "lowest in the group" : `higher than ${share}% of the group`;
+        rk = `<div class="rk"><span class="small muted">${words}</span></div>`;
+      }
+      const thin = res.thin ? ` <span class="thin" title="Based on ${m.base(mine)} attempts, under the ${BM.min} used for the group">small</span>` : "";
+      body += `<tr>
+        <td class="l">${label}</td>
+        <td class="v me">${esc(m.fmt(res.v))}${sigTxt}${thin}</td>
+        <td>${rk}</td>
+        <td class="sm-hide">${strip(m, res, mine, cmps)}</td>
+        <td class="v sm-hide">${res.median != null ? esc(m.fmt(res.median)) : "–"}</td>
+        <td class="v sm-hide">${m.nat != null ? esc(m.fmt(m.nat)) : "–"}</td>
+        ${cmps.map((c) => { const v = m.get(c); return `<td class="v">${v == null ? '<span class="na">–</span>' : esc(m.fmt(v))}${v != null && m.succ && m.base(c) < +BM.min ? ' <span class="thin" title="Small numbers">small</span>' : ""}</td>`; }).join("")}
+      </tr>`;
+    });
+
+    $("#bmOut").innerHTML = `
+      <div class="bm-head">
+        <div style="display:grid;gap:8px">
+          <p class="eyebrow">Benchmark · ${esc(mine.st)} · ${esc(mine.g)} · ${esc(mine.vol || "size not published")} cycles a year</p>
+          <h2>${esc(mine.name)} against ${esc(peerName(mine))}</h2>
+          <p class="summary">${summary}</p>
+        </div>
+        <div class="dactions">
+          <button class="btn ghost small" type="button" data-act="bmcsv">Download scorecard (CSV)</button>
+          <a class="btn ghost small" href="#market" data-act="showrow" data-id="${mine.r}">Open in market table</a>
+        </div>
+      </div>
+      <div class="tiles">
+        ${tile(si.v == null ? "–" : `${si.v.toFixed(0)}`, si.v == null ? "Success index: not published" : `Success index (100 = national)${si.rank ? ` · ${si.tied ? "=" : ""}${ord(si.rank)} of ${si.n}` : ""}`)}
+        ${tile(m30.v == null ? "–" : pct(m30.v), m30.v == null ? "Births per attempt, under 35: not published" : `Births per attempt, under 35 · national ${pct(NAT.m["3"][0])}${m30.rank ? ` · ${m30.tied ? "=" : ""}${ord(m30.rank)} of ${m30.n}` : ""}`)}
+        ${tile(`${top} / ${succE.length}`, "Success rates in the group's top quarter")}
+        ${tile(`▲${up} ▼${down}`, "Rates clearly above / below national")}
+      </div>
+      <div class="scroll-x">
+        <table class="bm">
+          <thead><tr>
+            <th class="l">Measure</th><th>${esc(mine.name)}</th><th>Rank in group</th><th class="l sm-hide">Where it sits</th><th class="sm-hide">Group middle</th><th class="sm-hide">National</th>
+            ${cmps.map((c, i) => `<th class="cmp-h">${SHAPES[i]}${esc(c.name)}</th>`).join("")}
+          </tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+      <div class="legend" style="padding:10px 16px 16px">
+        <span><i style="width:11px;height:11px;border-radius:50%;background:var(--accent)"></i>${esc(mine.name)}</span>
+        <span><i style="width:2px;height:12px;background:var(--ink-2);opacity:.5"></i>Each clinic in the group</span>
+        <span><i style="width:2px;height:12px;background:var(--ink)"></i>National</span>
+        <span><i style="width:2px;height:12px;border-left:2px dashed var(--ink-2)"></i>Group middle</span>
+        ${cmps.map((c, i) => `<span>${SHAPES[i]}${esc(c.name)}</span>`).join("")}
+      </div>`;
+    BM._evals = evals;
+  }
+
+  function benchmarkCsv() {
+    const mine = byId.get(BM.mine), cmps = BM.cmp.map((id) => byId.get(id)).filter(Boolean);
+    const lines = BM._evals.map(({ m, res }) => [m.grp, m.label, res.v == null ? "" : m.fmt(res.v), res.rank ? `${res.rank} of ${res.n}` : res.below != null && res.vals.length ? `higher than ${Math.round((res.below / res.vals.length) * 100)}%` : "", res.median != null ? m.fmt(res.median) : "", m.nat != null ? m.fmt(m.nat) : "", ...cmps.map((c) => (m.get(c) == null ? "" : m.fmt(m.get(c))))]);
+    downloadCsv(`benchmark-${mine.name.replace(/\W+/g, "-").toLowerCase()}.csv`, ["Group", "Measure", mine.name, `Rank among ${peerName(mine)}`, "Group middle", "National", ...cmps.map((c) => c.name)], lines);
+  }
+
+  // ---------- shortlist ----------
+  const b64e = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
+  function shareLink() {
+    const payload = { v: 1, from: ME || "", at: new Date().toISOString().slice(0, 10), list: LIST, w: W };
+    return location.href.split("#")[0] + "#shortlist=" + b64e(JSON.stringify(payload));
+  }
+  function readIncoming() {
+    const h = location.hash;
+    if (!h.startsWith("#shortlist=")) return null;
+    try {
+      const p = JSON.parse(b64d(h.slice("#shortlist=".length)));
+      if (!p || typeof p.list !== "object") return null;
+      const list = {};
+      for (const [id, e] of Object.entries(p.list)) {
+        if (byId.has(id) && e && SL_LABEL[e.s]) list[id] = { s: e.s, n: String(e.n || "").slice(0, 4000), t: +e.t || 0 };
+      }
+      const w = p.w && typeof p.w === "object" ? Object.fromEntries(WEIGHTS.map((x) => [x.k, Math.max(0, Math.min(100, +p.w[x.k] || 0))])) : null;
+      return { from: String(p.from || "").slice(0, 60), at: String(p.at || "").slice(0, 10), list, w };
+    } catch { return { bad: true }; }
+  }
+  function renderIncoming() {
+    const el = $("#incoming");
+    if (!INCOMING) { el.innerHTML = ""; return; }
+    if (INCOMING.bad) {
+      el.innerHTML = `<div class="banner"><p>This shortlist link is damaged, so nothing was loaded. Ask for the link again and paste it whole.</p><div class="row"><button class="btn ghost" type="button" data-act="indismiss">Dismiss</button></div></div>`;
+      return;
+    }
+    const n = Object.keys(INCOMING.list).length;
+    const added = Object.keys(INCOMING.list).filter((id) => !LIST[id]).length;
+    const changed = Object.keys(INCOMING.list).filter((id) => LIST[id] && (LIST[id].s !== INCOMING.list[id].s || LIST[id].n !== INCOMING.list[id].n)).length;
+    el.innerHTML = `<div class="banner">
+      <p><b>${esc(INCOMING.from || "Someone")}'s shortlist${INCOMING.at ? ` (${esc(INCOMING.at)})` : ""}</b> has ${n} clinic${n === 1 ? "" : "s"}: ${added} not on your list and ${changed} that differ from yours.</p>
+      <p class="small muted">Merge adds their clinics and takes the newer status and note wherever you both marked the same clinic. Replace swaps your list for theirs.${INCOMING.w ? " Their target-score weights came with the link too." : ""}</p>
+      <div class="row">
+        <button class="btn solid" type="button" data-act="inmerge">Merge into my list</button>
+        <button class="btn ghost" type="button" data-act="inreplace">Replace my list</button>
+        ${INCOMING.w ? `<button class="btn ghost" type="button" data-act="inweights">Use their weights</button>` : ""}
+        <button class="btn ghost" type="button" data-act="indismiss">Dismiss</button>
+      </div>
+    </div>`;
+  }
+  function listText() {
+    const by = SL.map(([k, l]) => [l.slice(2), rows.filter((r) => LIST[r.r] && LIST[r.r].s === k)]).filter(([, rs]) => rs.length);
+    return `IVF clinic shortlist${ME ? ` (${ME})` : ""}, ${new Date().toISOString().slice(0, 10)}\n\n` + by.map(([l, rs]) => `${l}\n` + rs.map((r) => `- ${r.name} (${r.sub} ${r.st}, ${r.g})${LIST[r.r].n ? `: ${LIST[r.r].n}` : ""}`).join("\n")).join("\n\n");
+  }
+  function renderShortlist() {
+    $("#me").value = ME;
+    renderIncoming();
+    const ids = Object.keys(LIST).filter((id) => byId.has(id));
+    $("#slCount").textContent = ids.length ? String(ids.length) : "";
+    if (!ids.length) {
+      $("#slBody").innerHTML = `<p class="empty">Nothing on the list yet. In the market map, open a clinic and set its shortlist status.</p>`;
+      return;
+    }
+    $("#slBody").innerHTML = SL.map(([k, l]) => {
+      const rs = rows.filter((r) => LIST[r.r] && LIST[r.r].s === k).sort((a, b) => b.score - a.score);
+      if (!rs.length) return "";
+      return `<div class="sl-group"><h3>${esc(l)} <span class="muted num">${rs.length}</span></h3>${rs.map((r) => `
+        <div class="sl-item">
+          <div style="display:grid;gap:4px">
+            <b>${esc(r.name)}</b>
+            <span class="meta">${esc(r.sub)} ${esc(r.st)} · <span class="gdot" style="--c:var(${GCOLOR[gkey(r)]})"></span>${esc(r.g)} · ${esc(r.vol || "size n/a")} cycles · opened ${r.est ?? "–"}</span>
+            <span class="meta">Target score <b class="num">${r.score.toFixed(0)}</b> · success index <b class="num">${r.succ == null ? "–" : r.succ.toFixed(0)}</b>${r.web ? ` · <a href="${esc(r.web.startsWith("http") ? r.web : "https://" + r.web)}" target="_blank" rel="noopener">website</a>` : ""}</span>
+            <div class="dactions"><button class="btn small ghost" type="button" data-act="bench" data-id="${r.r}">Benchmark</button><button class="btn small ghost" type="button" data-act="showrow" data-id="${r.r}">Open profile</button></div>
+          </div>
+          ${markEditor(r)}
+        </div>`).join("")}</div>`;
+    }).join("");
+  }
+  function setMark(id, s) {
+    if (!s) delete LIST[id];
+    else LIST[id] = { s, n: LIST[id] ? LIST[id].n : "", t: Date.now() };
+    save();
+  }
+
+  // ---------- header card ----------
+  function renderMineCard() {
+    const p = byId.get(BM.mine);
+    const peers = rows.filter((r) => r.st === p.st && r.r !== p.r);
+    const res = evalMetric(METRICS[0], p, peers);
+    const v = mv(p, "3", 0);
+    $("#mineCard").innerHTML = `
+      <p class="eyebrow">${p.r === PARTNER ? "Our partner clinic" : "Clinic being benchmarked"}</p>
+      <h2>${esc(p.name)} <span class="small muted" style="font-family:var(--f-body);font-weight:500">· ${esc(p.sub)} ${esc(p.st)} · opened ${p.est ?? "–"}</span></h2>
+      <div class="row">
+        <div class="kv"><span class="small muted">Births per attempt, under 35</span><b>${v == null ? "–" : `${v.toFixed(1)}%`} <span class="small muted">vs ${NAT.m["3"][0]}% national</span></b></div>
+        <div class="kv"><span class="small muted">Success index</span><b>${p.succ == null ? "–" : p.succ.toFixed(0)}</b></div>
+        <div class="kv"><span class="small muted">Rank in ${esc(p.st)}</span><b>${res.rank ? `${res.tied ? "=" : ""}${ord(res.rank)} of ${res.n}` : "–"}</b></div>
+      </div>
+      <div class="dactions"><a class="btn" href="#benchmark">Benchmark ${esc(p.name)} in full</a><button class="btn ghost" type="button" data-act="lookalike">Show independents</button></div>`;
+  }
+
+  // ---------- views ----------
+  let VIEW = "market";
+  function setView(v, push) {
+    VIEW = ["market", "benchmark", "shortlist"].includes(v) ? v : "market";
+    ["market", "benchmark", "shortlist"].forEach((k) => ($("#v-" + k).hidden = k !== VIEW));
+    document.querySelectorAll("nav.tabs a").forEach((a) => a.setAttribute("aria-current", a.dataset.view === VIEW ? "page" : "false"));
+    if (push && location.hash !== "#" + VIEW) history.replaceState(null, "", "#" + VIEW);
+    renderAll();
+  }
+  function renderAll() {
+    renderMineCard();
+    $("#slCount").textContent = Object.keys(LIST).length ? String(Object.keys(LIST).length) : "";
+    if (VIEW === "market") renderMarket();
+    else if (VIEW === "benchmark") renderBenchmark();
+    else renderShortlist();
+  }
+  function fromHash() {
+    const h = location.hash;
+    if (h.startsWith("#shortlist=")) { INCOMING = readIncoming(); setView("shortlist"); return; }
+    setView((h || "#market").slice(1));
+  }
+
+  // ---------- events ----------
+  function initControls() {
+    BM.min = BM.min == null ? 100 : BM.min;
+    $("#rankby").innerHTML = RANKBY.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+    renderSlFilter();
+    $("#bmMine").innerHTML = STATES.map((st) => `<optgroup label="${st}">${rows.filter((r) => r.st === st).sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.r}">${esc(r.name)}</option>`).join("")}</optgroup>`).join("");
+    syncControls();
+    $("#q").addEventListener("input", (e) => { S.q = e.target.value; save(); renderMarket(); });
+    for (const id of ["model", "vol", "res", "slf"]) $("#" + id).addEventListener("change", (e) => { S[id] = e.target.value; save(); renderMarket(); });
+    $("#minBase").addEventListener("change", (e) => { S.minBase = +e.target.value; save(); renderMarket(); });
+    $("#rankby").addEventListener("change", (e) => { S.sort = e.target.value; S.dir = TEXT_COLS.includes(S.sort) ? 1 : -1; save(); renderMarket(); });
+    $("#reset").addEventListener("click", () => { const keep = { sort: S.sort, dir: S.dir, minBase: S.minBase }; S = Object.assign(defaults(), keep); save(); syncControls(); renderMarket(); });
+    $("#csv").addEventListener("click", () => downloadCsv("ivf-clinics.csv", csvHeader(), lastSorted.map(clinicCsvRow)));
+    $("#slCsv").addEventListener("click", () => downloadCsv("ivf-shortlist.csv", csvHeader(), rows.filter((r) => LIST[r.r]).map(clinicCsvRow)));
+
+    $("#presets").innerHTML = PRESETS.map(([l], i) => `<button type="button" class="chip" data-preset="${i}">${esc(l)}</button>`).join("");
+    $("#presets").querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => applyWeights(PRESETS[+b.dataset.preset][1])));
+    $("#wgrid").innerHTML = WEIGHTS.map((w) => `
+      <div class="field"><label class="lab" for="w-${w.k}"><span>${w.label}</span><span class="num" id="wv-${w.k}">${W[w.k]}</span></label>
+      <input type="range" id="w-${w.k}" min="0" max="100" step="5" value="${W[w.k]}"><p>${w.help}</p></div>`).join("");
+    WEIGHTS.forEach((w) => $("#w-" + w.k).addEventListener("input", (e) => {
+      W[w.k] = +e.target.value; $("#wv-" + w.k).textContent = W[w.k]; score(); save(); renderMarket();
+    }));
+
+    $("#bmMine").addEventListener("change", (e) => { BM.mine = e.target.value; BM.cmp = BM.cmp.filter((id) => id !== BM.mine); save(); renderAll(); });
+    $("#bmPeers").addEventListener("change", (e) => { BM.peers = e.target.value; save(); renderBenchmark(); });
+    $("#bmMin").addEventListener("change", (e) => { BM.min = +e.target.value; save(); renderBenchmark(); });
+    $("#bmAdd").addEventListener("change", (e) => { const id = e.target.value; if (id && BM.cmp.length < 3) { BM.cmp.push(id); save(); renderBenchmark(); } });
+
+    $("#me").addEventListener("input", (e) => { ME = e.target.value.slice(0, 60); save(); });
+    $("#shareBtn").addEventListener("click", () => {
+      const url = shareLink(), box = $("#shareUrl");
+      box.value = url; box.hidden = false;
+      navigator.clipboard?.writeText(url).then(() => toast("Share link copied. Paste it into an email or message."), () => { box.select(); toast("Select the link below and copy it."); }) ?? (box.select(), toast("Select the link below and copy it."));
+    });
+    $("#copyText").addEventListener("click", () => {
+      const t = listText();
+      navigator.clipboard?.writeText(t).then(() => toast("Shortlist copied as text."), () => toast("Copying was blocked by the browser."));
+    });
+
+    document.querySelectorAll("nav.tabs a").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); setView(a.dataset.view, true); window.scrollTo({ top: 0 }); }));
+    window.addEventListener("hashchange", fromHash);
+
+    document.addEventListener("change", (e) => {
+      const sel = e.target.closest("select[data-mark]");
+      if (!sel) return;
+      setMark(sel.dataset.mark, sel.value);
+      toast(sel.value ? `Marked ${byId.get(sel.dataset.mark).name}: ${SL_LABEL[sel.value].slice(2)}` : "Removed from the shortlist");
+      renderAll();
+    });
+    let noteTimer;
+    document.addEventListener("input", (e) => {
+      const ta = e.target.closest("textarea[data-note]");
+      if (!ta) return;
+      const id = ta.dataset.note;
+      if (!LIST[id]) return;
+      LIST[id].n = ta.value.slice(0, 4000); LIST[id].t = Date.now();
+      clearTimeout(noteTimer); noteTimer = setTimeout(save, 300);
+    });
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const act = b.dataset.act, id = b.dataset.id;
+      if (act === "bench") { e.preventDefault(); BM.mine = id; BM.cmp = BM.cmp.filter((x) => x !== id); save(); setView("benchmark", true); window.scrollTo({ top: 0 }); }
+      else if (act === "cmp") { if (!BM.cmp.includes(id)) { BM.cmp = [...BM.cmp, id].slice(-3); save(); } setView("benchmark", true); window.scrollTo({ top: 0 }); }
+      else if (act === "rmcmp") { BM.cmp = BM.cmp.filter((x) => x !== id); save(); renderBenchmark(); }
+      else if (act === "bmcsv") benchmarkCsv();
+      else if (act === "showrow") {
+        e.preventDefault();
+        Object.assign(S, { q: "", states: [], groups: [], model: "", vol: "", res: "", slf: "", svcs: [] });
+        open.add(id); save(); syncControls(); setView("market", true);
+        const tr = $(`#tbody tr.row[data-id="${id}"]`); if (tr) tr.scrollIntoView({ block: "center" });
+      }
+      else if (act === "lookalike") {
+        Object.assign(S, defaults(), { groups: ["Independent"], sort: "score", dir: -1, minBase: S.minBase });
+        save(); syncControls(); setView("market", true); $("#tbl").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      else if (act === "inmerge" || act === "inreplace") {
+        const n = Object.keys(INCOMING.list).length;
+        if (act === "inreplace") LIST = { ...INCOMING.list };
+        else for (const [k, v] of Object.entries(INCOMING.list)) if (!LIST[k] || (v.t || 0) >= (LIST[k].t || 0)) LIST[k] = v;
+        INCOMING = null; save(); history.replaceState(null, "", "#shortlist");
+        toast(act === "inreplace" ? `Your list now matches theirs (${n} clinics).` : `Merged ${n} clinics into your list.`);
+        renderAll();
+      }
+      else if (act === "inweights") { applyWeights(INCOMING.w); toast("Using their target-score weights."); b.disabled = true; }
+      else if (act === "indismiss") { INCOMING = null; history.replaceState(null, "", "#shortlist"); renderShortlist(); }
+    });
+  }
+  function applyWeights(w) {
+    WEIGHTS.forEach((x) => { W[x.k] = +w[x.k] || 0; const s = $("#w-" + x.k); if (s) { s.value = W[x.k]; $("#wv-" + x.k).textContent = W[x.k]; } });
+    score(); save(); renderAll();
+  }
+
+  // ---------- start ----------
+  const y = D.meta;
+  $("#yearsNote").innerHTML = `<b>Treatment years.</b> Births per treatment attempt and per embryo transferred: ${y.measure3Year}. Pregnancies per attempt: ${y.measure5Year}. Births per egg retrieval cycle: eggs collected in ${y.measure1Year1}, transfers to ${y.measure1Year2}. Size and patient mix: ${y.profileStatsYear}. National rates under 35: ${NAT.m["3"][0]}% births per attempt, ${NAT.m["5"][0]}% pregnancies per attempt.`;
+  $("#ownersNote").innerHTML = D.ownersNote || "";
+  renderGroups();
+  initControls();
+  fromHash();
+})();
+</script>
+</body>
+</html>
