@@ -46,6 +46,18 @@ const browserType = require('playwright')[process.env.BROWSER || 'chromium']
       if (output) await file.saveAs(path.join(output, name + (pages ? '.pdf' : '.csv')))
       console.log(name, file.suggestedFilename(), bytes.length)
     }
+    const outcomeGroups = [
+      '1. Births per complete egg retrieval cycle',
+      '2. Births per first-ever egg retrieval cycle',
+      '3. Births per treatment attempt',
+      '4. Births per embryo transferred',
+      '5. Pregnancies per treatment attempt',
+    ]
+    const checkGroups = async (selector) => {
+      const groups = await page.locator(selector).allTextContents()
+      assert.deepEqual(groups.slice(0, 6), ['Overall', ...outcomeGroups])
+    }
+    await checkGroups('table.bm tr.gh')
     const theme = () => page.getAttribute('html', 'data-theme')
     assert.equal(await theme(), 'dark')
     assert.equal(await page.getAttribute('meta[name="robots"]', 'content'), 'noindex')
@@ -83,6 +95,12 @@ const browserType = require('playwright')[process.env.BROWSER || 'chromium']
     await download('[data-pdf="benchmark"]', 'missing', 3)
     await page.click('[data-view="market"]')
     await download('[data-pdf="market"]', 'market', 9)
+    const rateKeys = await page
+      .locator('#rankby option')
+      .evaluateAll((opts) => opts.map((o) => o.value).filter((v) => /^m[1-5]_/.test(v)))
+    assert.deepEqual(rateKeys, ['m1_0', 'm2_0', 'm3_0', 'm3_1', 'm3_2', 'm4_0', 'm5_0'])
+    await page.selectOption('#rankby', 'm2_0')
+    await download('[data-pdf="market"]', 'first-cycle', 9)
     await page.fill('#q', 'Minerva')
     await page.selectOption('#rankby', 'm3_2')
     await download('[data-pdf="market"]', 'filtered', 1)
@@ -99,6 +117,7 @@ const browserType = require('playwright')[process.env.BROWSER || 'chromium']
     await download('#slCsv', 'shortlist')
     await page.click('[data-view="benchmark"]')
     await page.click('[data-mode="dark"]')
+    await checkGroups('.mcards .mgh')
     await shot('mobile')
     assert.equal(await theme(), 'dark')
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

@@ -643,12 +643,15 @@ SOFTWARE.
     new_clinic: "New clinic, no results yet", not_approved: "Results not published", satellite: "Satellite clinic",
   };
   const MEASURES = {
-    "3": { name: "Births per treatment attempt", short: "Births per attempt", ages: ["Under 35", "35–38", "39–42"] },
-    "5": { name: "Pregnancies per treatment attempt", short: "Pregnancies per attempt", ages: ["Under 35", "35–38", "39–42"] },
-    "4": { name: "Births per embryo transferred", short: "Births per embryo", ages: ["Under 35", "35–38", "39–42"] },
     "1": { name: "Births per complete egg retrieval cycle", short: "Births per egg cycle", ages: ["Under 35", "35–42"] },
     "2": { name: "Births per first-ever egg retrieval cycle", short: "Births per first egg cycle", ages: ["Under 35", "35–42"] },
+    "3": { name: "Births per treatment attempt", short: "Births per attempt", ages: ["Under 35", "35–38", "39–42"] },
+    "4": { name: "Births per embryo transferred", short: "Births per embryo", ages: ["Under 35", "35–38", "39–42"] },
+    "5": { name: "Pregnancies per treatment attempt", short: "Pregnancies per attempt", ages: ["Under 35", "35–38", "39–42"] },
   };
+  // YourIVFSuccess measure IDs set the display order across charts, tables and exports.
+  const measureIds = Object.keys(MEASURES).sort((a, b) => Number(a) - Number(b));
+  const measureTitle = (k) => `${k}. ${MEASURES[k].name}`;
   const PARTNER = "244";
   const SL = [["target", "◎ Target"], ["contacted", "✉ Contacted"], ["talks", "↔ In talks"], ["partner", "★ Partner"], ["no", "✕ Not a fit"]];
   const SL_LABEL = Object.fromEntries(SL);
@@ -707,7 +710,7 @@ SOFTWARE.
       const ratios = [];
       let up = 0, down = 0;
       for (const k of ["3", "4", "5"]) if (r.m[k]) r.m[k].b.forEach(([v], i) => { const n = NAT.m[k][i]; if (n) ratios.push(v / n); });
-      for (const k of Object.keys(MEASURES)) if (r.m[k]) r.m[k].b.forEach((_, i) => { const s = sig(r, k, i); if (s > 0) up++; if (s < 0) down++; });
+      for (const k of measureIds) if (r.m[k]) r.m[k].b.forEach((_, i) => { const s = sig(r, k, i); if (s > 0) up++; if (s < 0) down++; });
       r.succ = ratios.length ? (ratios.reduce((a, b) => a + b, 0) / ratios.length) * 100 : null;
       r.succBase = r.m["3"] ? r.m["3"].n : r.m["5"] ? r.m["5"].n : 0;
       r.up = up; r.down = down;
@@ -734,7 +737,7 @@ SOFTWARE.
 
   // ---------- market table columns ----------
   const rateCol = (k, i, label, sub, hideSm) => ({
-    key: `m${k}_${i}`, label, sub, group: k, rate: true, rankable: true, hideSm,
+    key: `m${k}_${i}`, label, sub, group: k, age: i, rate: true, rankable: true, hideSm,
     get: (r) => (baseOf(r, k) >= S.minBase ? mv(r, k, i) : null),
     cell: (r) => {
       const v = mv(r, k, i);
@@ -761,18 +764,22 @@ SOFTWARE.
         const v = succOk(r, S.minBase) ? `<span class="num">${r.succ.toFixed(0)}</span>` : `<span class="num thin" title="Based on ${r.succBase} attempts, under the ${S.minBase} needed to rank">${r.succ.toFixed(0)}</span>`;
         return `${v}${r.up ? `<span class="sig up" title="${r.up} rate(s) clearly above national">▲${r.up}</span>` : ""}${r.down ? `<span class="sig down" title="${r.down} rate(s) clearly below national">▼${r.down}</span>` : ""}`;
       } },
+    rateCol("1", 0, "1. Complete", "egg cycle", true),
+    rateCol("2", 0, "2. First-ever", "egg cycle", true),
     rateCol("3", 0, "<35", "", false), rateCol("3", 1, "35–38", "", true), rateCol("3", 2, "39–42", "", true),
-    rateCol("5", 0, "Pregnancy", "per attempt <35", true),
-    rateCol("4", 0, "Per embryo", "births <35", true),
-    rateCol("1", 0, "Per egg cycle", "births <35", true),
+    rateCol("4", 0, "4. Births", "per embryo", true),
+    rateCol("5", 0, "5. Pregnancy", "per attempt", true),
     { key: "older", label: "Aged 40+", sub: "% of cycles", hideSm: true, get: (r) => r.older, cell: (r) => (r.older == null ? `<span class="na">–</span>` : `<span class="num">${r.older.toFixed(0)}%</span>`) },
     { key: "nsvc", label: "Services", sub: "of 15", hideSm: true, get: (r) => r.nsvc, cell: (r) => (r.nsvc == null ? `<span class="na" title="Clinic did not provide a service list">n/a</span>` : `<span class="num">${r.nsvc}</span>`) },
   ];
   const colBy = (k) => COLS.find((c) => c.key === k);
   const RANKBY = [
-    ["score", "Target score"], ["succ", "Success index"], ["m3_0", "Births per attempt, under 35"], ["m3_1", "Births per attempt, 35–38"],
-    ["m3_2", "Births per attempt, 39–42"], ["m5_0", "Pregnancies per attempt, under 35"], ["m4_0", "Births per embryo, under 35"],
-    ["m1_0", "Births per egg cycle, under 35"], ["vr", "Size"], ["older", "Share aged 40+"], ["nsvc", "Number of services"],
+    ["score", "Target score"], ["succ", "Success index"],
+    ...COLS.filter((c) => c.rate).map(({ key, group, age }) => {
+      const measure = MEASURES[group];
+      return [key, `${group}. ${measure.short}, ${measure.ages[age].toLowerCase()}`];
+    }),
+    ["vr", "Size"], ["older", "Share aged 40+"], ["nsvc", "Number of services"],
     ["est", "Year opened"], ["name", "Clinic name"], ["g", "Owner"], ["st", "State"],
   ];
   const TEXT_COLS = ["name", "g", "st"];
@@ -842,8 +849,9 @@ SOFTWARE.
     $("#thead").innerHTML = `
       <tr class="groups-row">
         <th class="grp sticky"></th><th class="grp sticky2"></th><th class="grp sm-hide" colspan="4"></th><th class="grp" colspan="2"></th>
-        <th class="grp" colspan="${g("3")}"><span class="sm-hide">Births per treatment attempt (%)</span></th>
-        <th class="grp sm-hide" colspan="3">Other rates, under 35 (%)</th><th class="grp sm-hide" colspan="2"></th>
+        <th class="grp sm-hide" colspan="2">Births, under 35 (%)</th>
+        <th class="grp" colspan="${g("3")}"><span class="sm-hide">${measureTitle("3")} (%)</span></th>
+        <th class="grp sm-hide" colspan="2">Rates, under 35 (%)</th><th class="grp sm-hide" colspan="2"></th>
       </tr>
       <tr class="labels">
         <th class="sticky" title="Rank in the current sort: ${esc(sortLabel())}"><button type="button" tabindex="-1" style="cursor:default">Rank<span class="sub">in state</span></button></th>
@@ -913,14 +921,14 @@ SOFTWARE.
   }
 
   function ciChart(r) {
-    const ks = Object.keys(MEASURES).filter((k) => r.m[k]);
+    const ks = measureIds.filter((k) => r.m[k]);
     if (!ks.length) return `<p class="small muted">This clinic has no published success rates yet (${esc(STATUS[r.status] || r.status)}).</p>`;
     const Wd = 460, L = 68, R = 12, rowH = 18, gapH = 26;
     let y = 8, out = "";
     const x = (v) => L + (Math.max(0, Math.min(100, v)) / 100) * (Wd - L - R);
     ks.forEach((k) => {
       const m = r.m[k];
-      out += `<text class="lbl" x="0" y="${y + 10}">${esc(MEASURES[k].name)}</text><text x="${Wd - R}" y="${y + 10}" text-anchor="end">based on ${m.n}</text>`;
+      out += `<text class="lbl" x="0" y="${y + 10}">${esc(measureTitle(k))}</text><text x="${Wd - R}" y="${y + 10}" text-anchor="end">based on ${m.n}</text>`;
       y += gapH - 8;
       m.b.forEach(([v, lo, hi], i) => {
         const n = NAT.m[k][i], cy = y + rowH / 2;
@@ -1620,12 +1628,12 @@ document.addEventListener('click', async (event) => {
   }
   function clinicCsvRow(r) {
     const rates = [];
-    for (const k of ["3", "5", "4", "1", "2"]) MEASURES[k].ages.forEach((_, i) => rates.push(mv(r, k, i)));
+    for (const k of measureIds) MEASURES[k].ages.forEach((_, i) => rates.push(mv(r, k, i)));
     return [r.name, r.g, r.model, r.st, r.sub, r.pc, r.web, r.est, r.vol, STATUS[r.status] || r.status, r.score.toFixed(1), r.succ == null ? "" : r.succ.toFixed(1), r.succBase || "", ...rates, r.older == null ? "" : r.older.toFixed(1), r.nsvc ?? "", LIST[r.r] ? SL_LABEL[LIST[r.r].s].slice(2) : "", LIST[r.r] ? LIST[r.r].n : ""];
   }
   function csvHeader() {
     const h = ["Clinic", "Owner", "Category", "State", "Suburb", "Postcode", "Website", "Opened", "Cycles a year", "Results", "Target score", "Success index", "Attempts behind success index"];
-    for (const k of ["3", "5", "4", "1", "2"]) MEASURES[k].ages.forEach((a) => h.push(`${MEASURES[k].short} ${a} (%)`));
+    for (const k of measureIds) MEASURES[k].ages.forEach((a) => h.push(`${MEASURES[k].short} ${a} (%)`));
     return [...h, "Aged 40+ (%)", "Services (of 15)", "Shortlist", "Notes"];
   }
 
@@ -1634,8 +1642,8 @@ document.addEventListener('click', async (event) => {
   const METRICS = (() => {
     const out = [];
     out.push({ key: "succ", grp: "Overall", label: "Success index", hint: "100 = national average", dir: 1, succ: true, get: (r) => r.succ, base: (r) => r.succBase, nat: 100, fmt: (v) => v.toFixed(0) });
-    for (const k of ["3", "5", "4", "1", "2"]) MEASURES[k].ages.forEach((a, i) => out.push({
-      key: `m${k}_${i}`, grp: MEASURES[k].name, label: a, dir: 1, succ: true, get: (r) => mv(r, k, i), base: (r) => baseOf(r, k), nat: NAT.m[k][i], fmt: pct, sig: (r) => sig(r, k, i),
+    for (const k of measureIds) MEASURES[k].ages.forEach((a, i) => out.push({
+      key: `m${k}_${i}`, grp: measureTitle(k), label: a, dir: 1, succ: true, get: (r) => mv(r, k, i), base: (r) => baseOf(r, k), nat: NAT.m[k][i], fmt: pct, sig: (r) => sig(r, k, i),
     }));
     const mixM = (key, label, dir, hint) => ({ key, grp: "How the clinic practises", label, hint, dir, get: (r) => (r.mix ? r.mix[key] : null), nat: NAT.mix[key], fmt: pct });
     out.push(mixM("singleEmbryoTransfers", "Single embryo transfers", 1, "higher is the safer practice"));
@@ -2076,7 +2084,7 @@ document.addEventListener('click', async (event) => {
     store.set("theme", b.dataset.mode);
   }));
   const y = D.meta;
-  $("#yearsNote").innerHTML = `<b>Treatment years.</b> Births per treatment attempt and per embryo transferred: ${y.measure3Year}. Pregnancies per attempt: ${y.measure5Year}. Births per egg retrieval cycle: eggs collected in ${y.measure1Year1}, transfers to ${y.measure1Year2}. Size and patient mix: ${y.profileStatsYear}. National rates under 35: ${NAT.m["3"][0]}% births per attempt, ${NAT.m["5"][0]}% pregnancies per attempt.`;
+  $("#yearsNote").innerHTML = `<b>Treatment years.</b> Births per egg retrieval cycle: eggs collected in ${y.measure1Year1}, transfers to ${y.measure1Year2}. Births per treatment attempt and per embryo transferred: ${y.measure3Year}. Pregnancies per attempt: ${y.measure5Year}. Size and patient mix: ${y.profileStatsYear}. National rates under 35: ${NAT.m["3"][0]}% births per attempt, ${NAT.m["5"][0]}% pregnancies per attempt.`;
   $("#ownersNote").innerHTML = D.ownersNote || "";
   renderGroups();
   initControls();
