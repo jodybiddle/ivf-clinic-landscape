@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>IVF Clinic Landscape</title>
+<title>IVF Atlas | Australian clinic landscape</title>
+<link rel="icon" href="__ATLAS_SVG__" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+  try {
+    if (JSON.parse(localStorage.getItem("ivfl:theme")) === "light") document.documentElement.dataset.theme = "light";
+  } catch {}
+</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,17 +44,6 @@ body { margin: 0; }
   --f-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e1418; --surface: #151f25; --ink: #e4ecef; --ink-2: #93a5af; --line: #26343c;
-    --accent: #4fb9c6; --accent-soft: #15343a; --hl: #2c2814; --hl-line: #8d7629;
-    --good: #53c556; --good-soft: #17301e; --bad: #eb6263; --bad-soft: #3a1c1d; --seq: #338ced;
-    --g-monash: #338ced; --g-virtus: #e76624; --g-genea: #00a888; --g-city: #d28e05;
-    --g-adora: #e24d8b; --g-indep: #0aac23; --g-public: #9887ef; --g-other: #c09a52;
-    --c1: #e76624; --c2: #9887ef; --c3: #eb6263;
-    color-scheme: dark;
-  }
-}
 :root[data-theme="dark"] {
   --bg: #0e1418; --surface: #151f25; --ink: #e4ecef; --ink-2: #93a5af; --line: #26343c;
   --accent: #4fb9c6; --accent-soft: #15343a; --hl: #2c2814; --hl-line: #8d7629;
@@ -80,6 +76,17 @@ a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Header and tabs */
+.masthead, .brand, .themes, .themes button { display: flex; align-items: center; }
+.masthead { justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.brand { gap: 9px; font: 700 1.45rem/1 var(--f-display); letter-spacing: -0.045em; }
+.themes { padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.themes button { cursor: pointer; gap: 6px; border: 0; border-radius: 7px; padding: 0 11px; min-height: 34px; font: 600 0.88rem var(--f-body); color: var(--ink-2); background: transparent; }
+.themes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.themes svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+@media (max-width: 380px) {
+  .themes button { padding: 0 7px; }
+  .themes svg { display: none; }
+}
 header.top { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: end; }
 header.top .lede { max-width: 62ch; margin-top: 8px; color: var(--ink-2); }
 .mine-card { background: var(--hl); border: 1px solid var(--hl-line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
@@ -180,6 +187,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 }
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
 .btn.solid { background: var(--accent); color: var(--surface); }
+.btn:disabled { opacity: .55; cursor: default; }
 .btn.small { padding: 4px 9px; font-size: 0.8rem; }
 details.weights { border-top: 1px dashed var(--line); padding-top: 10px; }
 details.weights summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
@@ -378,6 +386,13 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
 <body>
 <script>window.__IVF_DATA__=/*__DATA__*/null;</script>
 <div class="wrap">
+  <div class="masthead">
+    <div class="brand"><img src="__ATLAS_SVG__" width="36" height="36" alt="">IVF Atlas</div>
+    <div class="themes" role="group" aria-label="Colour theme">
+      <button type="button" data-mode="light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Light</button>
+      <button type="button" data-mode="dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg>Dark</button>
+    </div>
+  </div>
   <header class="top">
     <div>
       <p class="eyebrow">Independent research · Australian IVF market scan</p>
@@ -470,9 +485,10 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
           <div class="chips" id="presets" style="margin-top:10px"></div>
           <div class="wgrid" id="wgrid"></div>
         </details>
-        <div class="crow ph-more">
-          <button class="btn ghost" id="reset" type="button">Clear filters</button>
-          <button class="btn ghost" id="csv" type="button">Download these rows (CSV)</button>
+        <div class="crow">
+          <button class="btn ghost ph-more" id="reset" type="button">Clear filters</button>
+          <button class="btn" type="button" data-pdf="market">Download PDF</button>
+          <button class="btn ghost" id="csv" type="button">Download CSV</button>
         </div>
       </div>
       <div class="result-line">
@@ -551,7 +567,8 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
         <div class="crow">
           <button class="btn solid" type="button" id="shareBtn">Copy share link</button>
           <button class="btn ghost" type="button" id="copyText">Copy as text for email</button>
-          <button class="btn ghost" type="button" id="slCsv">Download shortlist (CSV)</button>
+          <button class="btn" type="button" data-pdf="shortlist">Download PDF</button>
+          <button class="btn ghost" type="button" id="slCsv">Download CSV</button>
         </div>
         <input type="text" id="shareUrl" readonly aria-label="Share link" hidden>
       </div>
@@ -561,6 +578,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
 
   <section class="notes" id="notes">
     <p><b>Where this comes from.</b> All figures are from the public API behind <a href="https://yourivfsuccess.com.au/clinics" target="_blank" rel="noopener">yourivfsuccess.com.au</a> (National Perinatal Epidemiology and Statistics Unit, UNSW, from ANZARD data), downloaded 11 Dec 2026. Success rates are by the woman's age band, as the site shows them. "Likely range" is the site's own upper and lower bound for each rate.</p>
+    <p><b>Sharing reports.</b> Check <a href="https://yourivfsuccess.com.au/terms" target="_blank" rel="noopener">UNSW’s terms of use</a> and obtain permission before distributing clinic data. PDFs are generated in your browser and exclude personal shortlist notes.</p>
     <p id="yearsNote"></p>
     <p id="ownersNote"></p>
     <p><b>Success index</b> is the clinic's average across births per treatment attempt, births per embryo transferred and pregnancies per attempt, in every age band, as a percentage of the national rate (100 = national average).</p>
@@ -568,6 +586,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 
+<script>/*__PDF_LIB__*/</script>
 <script>
 (() => {
   const D = window.__IVF_DATA__;
@@ -1008,6 +1027,7 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     const list = filtered();
     const sorted = list.slice().sort(sorter(S.sort, S.dir));
     lastSorted = sorted;
+    $('[data-pdf="market"]').disabled = !sorted.length;
     const rk = ranks(sorted);
     chips($("#stateChips"), STATES.map((s) => [s, `${s} ${rows.filter((r) => r.st === s).length}`]), "states");
     chips($("#groupChips"), GROUPS.filter(([g]) => rows.some((r) => gkey(r) === g)).map(([g]) => [g, g]), "groups", (v, l) => `<span class="gdot" style="--c:var(${GCOLOR[v]})"></span>${esc(l)}`);
@@ -1023,6 +1043,8 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     const dirWord = TEXT_COLS.includes(S.sort) ? (S.dir > 0 ? "A to Z" : "Z to A") : S.dir > 0 ? "lowest first" : "highest first";
     $("#count").textContent = `${list.length} of ${rows.length} clinics shown · ranked by ${sortLabel().toLowerCase()}, ${dirWord} · ${PHONE.matches ? "tap a clinic" : "click a row"} for the full profile`;
   }
+
+  /*__REPORTS__*/
 
   // ---------- CSV ----------
   function downloadCsv(name, header, lines) {
@@ -1206,7 +1228,8 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
           <p class="summary">${summary}</p>
         </div>
         <div class="dactions">
-          <button class="btn ghost small" type="button" data-act="bmcsv">Download scorecard (CSV)</button>
+          <button class="btn small" type="button" data-pdf="benchmark">Download PDF</button>
+          <button class="btn ghost small" type="button" data-act="bmcsv">Download CSV</button>
           <a class="btn ghost small" href="#market" data-act="showrow" data-id="${mine.r}">Open in market table</a>
         </div>
       </div>
@@ -1288,17 +1311,21 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     const by = SL.map(([k, l]) => [l.slice(2), rows.filter((r) => LIST[r.r] && LIST[r.r].s === k)]).filter(([, rs]) => rs.length);
     return `IVF clinic shortlist${ME ? ` (${ME})` : ""}, ${new Date().toISOString().slice(0, 10)}\n\n` + by.map(([l, rs]) => `${l}\n` + rs.map((r) => `- ${r.name} (${r.sub} ${r.st}, ${r.g})${LIST[r.r].n ? `: ${LIST[r.r].n}` : ""}`).join("\n")).join("\n\n");
   }
+  function shortlistGroup(key) {
+    return rows.filter(r => LIST[r.r]?.s === key).sort((a, b) => b.score - a.score);
+  }
   function renderShortlist() {
     $("#me").value = ME;
     renderIncoming();
     const ids = Object.keys(LIST).filter((id) => byId.has(id));
     $("#slCount").textContent = ids.length ? String(ids.length) : "";
+    $('[data-pdf="shortlist"]').disabled = !ids.length;
     if (!ids.length) {
       $("#slBody").innerHTML = `<p class="empty">Nothing on the list yet. In the market map, open a clinic and set its shortlist status.</p>`;
       return;
     }
     $("#slBody").innerHTML = SL.map(([k, l]) => {
-      const rs = rows.filter((r) => LIST[r.r] && LIST[r.r].s === k).sort((a, b) => b.score - a.score);
+      const rs = shortlistGroup(k);
       if (!rs.length) return "";
       return `<div class="sl-group"><h3>${esc(l)} <span class="muted num">${rs.length}</span></h3>${rs.map((r) => `
         <div class="sl-item">
@@ -1463,6 +1490,16 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
   }
 
   // ---------- start ----------
+  const themes = document.querySelectorAll("[data-mode]");
+  function setTheme(mode) {
+    document.documentElement.dataset.theme = mode;
+    themes.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  }
+  setTheme(document.documentElement.dataset.theme);
+  themes.forEach(b => b.addEventListener("click", () => {
+    setTheme(b.dataset.mode);
+    store.set("theme", b.dataset.mode);
+  }));
   const y = D.meta;
   $("#yearsNote").innerHTML = `<b>Treatment years.</b> Births per treatment attempt and per embryo transferred: ${y.measure3Year}. Pregnancies per attempt: ${y.measure5Year}. Births per egg retrieval cycle: eggs collected in ${y.measure1Year1}, transfers to ${y.measure1Year2}. Size and patient mix: ${y.profileStatsYear}. National rates under 35: ${NAT.m["3"][0]}% births per attempt, ${NAT.m["5"][0]}% pregnancies per attempt.`;
   $("#ownersNote").innerHTML = D.ownersNote || "";
