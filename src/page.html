@@ -1124,13 +1124,24 @@ svg.strip text { font: 10px var(--f-data); fill: var(--ink-2); }
     return res;
   }
 
-  function strip(m, res, mine, cmps) {
+  // Both the on-screen strips and PDF use these bounds and positions.
+  function distributionScale(m, res, cmps) {
     const all = res.vals.map((x) => x.v).concat([res.v], cmps.map((c) => m.get(c)).filter((v) => v != null));
     if (m.nat != null) all.push(m.nat);
     let lo = Math.min(...all), hi = Math.max(...all);
     if (m.fmt === pct) { lo = Math.max(0, Math.floor(lo / 10) * 10); hi = Math.min(100, Math.ceil(hi / 10) * 10); }
-    if (hi === lo) { hi = lo + 1; lo = lo - 1; }
-    const Wd = 260, pad = 6, x = (v) => pad + ((v - lo) / (hi - lo)) * (Wd - pad * 2);
+    if (hi === lo) {
+      const lower = m.key === "vr" ? 1 : 0;
+      const upper = m.key === "vr" ? 5 : m.fmt === pct ? 100 : Infinity;
+      lo = Math.max(lower, lo - 1);
+      hi = Math.min(upper, hi + 1);
+    }
+    return { lo, hi, position: (value) => (value - lo) / (hi - lo) };
+  }
+
+  function strip(m, res, mine, cmps) {
+    const { lo, hi, position } = distributionScale(m, res, cmps);
+    const Wd = 260, pad = 6, x = (v) => pad + position(v) * (Wd - pad * 2);
     let s = `<line class="axis" x1="${pad}" x2="${Wd - pad}" y1="15" y2="15"></line>`;
     res.vals.forEach(({ r, v }) => { s += `<rect class="peer" x="${x(v) - 1}" y="8" width="2" height="14"><title>${esc(r.name)}: ${esc(m.fmt(v))}</title></rect>`; });
     if (res.median != null) s += `<line class="med" x1="${x(res.median)}" x2="${x(res.median)}" y1="3" y2="27"><title>Middle of the group: ${esc(m.fmt(res.median))}</title></line>`;

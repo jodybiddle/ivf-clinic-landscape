@@ -56,6 +56,26 @@ const browserType = require('playwright')[process.env.BROWSER || 'chromium']
     await page.reload({ waitUntil: 'domcontentloaded' })
     assert.equal(await theme(), 'light')
     await shot('light')
+    await page.selectOption('#bmPeers', 'all')
+    await page.selectOption('#bmMin', '0')
+    const indexStrip = page.locator('table.bm .strip').first()
+    assert.equal(await indexStrip.locator('.peer').count(), 88)
+    assert.deepEqual(await indexStrip.locator('text').allTextContents(), ['47', '153'])
+    // Each on-screen strip has one selected-clinic dot, plus a key on each PDF page.
+    await page.evaluate(() => {
+      const proto = window.PDFLib.PDFPage.prototype
+      const draw = proto.drawCircle
+      window.pdfDots = 0
+      proto.drawCircle = function (options) {
+        window.pdfDots++
+        return draw.call(this, options)
+      }
+    })
+    await download('[data-pdf="benchmark"]', 'national', 2)
+    assert.equal(
+      await page.evaluate(() => window.pdfDots),
+      (await page.locator('table.bm .strip').count()) + 2,
+    )
     for (let i = 0; i < 3; i++) await page.selectOption('#bmAdd', { index: 1 })
     await download('[data-pdf="benchmark"]', 'compare', 3)
     await download('[data-act="bmcsv"]', 'benchmark')

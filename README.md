@@ -10,7 +10,7 @@ GitHub Pages is public. The page asks search engines to leave it out of results.
 
 ## Reports and appearance
 
-Dark mode is the default. The header saves the selected theme in this browser. Download PDF creates a white A4 report locally. The market report follows the current filters and ranking. The benchmark includes the peer group and any side-by-side comparisons. The shortlist includes statuses and omits personal notes. CSV exports keep their existing columns.
+Dark mode is the default. The header saves the selected theme in this browser. Download PDF creates a white A4 report locally. The market report follows the current filters and ranking. The benchmark includes a distribution chart for each published measure. Its markers and scale follow the on-screen peer group, sample minimum and any side-by-side comparisons. The shortlist includes statuses and omits personal notes. CSV exports keep their existing columns.
 
 ## Data and build
 

@@ -42,6 +42,68 @@ async function reportLayout(title, landscape) {
     labels.forEach((label, i) => text(label, i ? ends[i - 1] : left + 6, top, 9, bold, muted, i > 0))
     band(top + 6, 0.7, rule)
   }
+  // Draw the strips as vectors so even closely spaced peers stay sharp on paper.
+  const white = rgb(1, 1, 1)
+  const comparisonColors = [rgb(0.9, 0.36, 0.09), rgb(0.4, 0.25, 0.82), rgb(0.8, 0.14, 0.24)]
+  function marker(kind, x, top) {
+    const y = height - top
+    if (kind === 'clinic') {
+      page.drawCircle({ x, y, size: 4.6, color: accent, borderWidth: 1.2, borderColor: white })
+    } else if (kind === 'peer') {
+      page.drawRectangle({ x: x - 0.68, y: y - 5.7, width: 1.36, height: 11.4, color: muted, opacity: 0.38 })
+    } else if (kind === 'national' || kind === 'median') {
+      const median = kind === 'median'
+      page.drawLine({
+        start: { x, y: y - 8.5 },
+        end: { x, y: y + 8.5 },
+        thickness: median ? 1.3 : 1.65,
+        color: median ? muted : ink,
+        dashArray: median ? [2.2, 1.5] : undefined,
+      })
+    } else {
+      const shape = ['M-4 -4 H4 V4 H-4 Z', 'M0 -5 L5 4 H-5 Z', 'M0 -5 L5 0 L0 5 L-5 0 Z'][kind]
+      page.drawSvgPath(shape, { x, y, color: comparisonColors[kind], borderColor: white, borderWidth: 1 })
+    }
+  }
+  function chartKey(compares) {
+    for (const [key, x, label] of [
+      ['clinic', 42, 'Selected clinic'],
+      ['peer', 136, 'Each peer'],
+      ['median', 208, 'Peer median'],
+      ['national', 292, 'National'],
+    ]) {
+      marker(key, x, 133)
+      text(label, x + 9, 136, 9, normal, ink)
+    }
+    if (compares.length) {
+      text('See page 3', 371, 136, 9, normal, muted)
+      compares.forEach((_, i) => {
+        const x = 444 + i * 40
+        marker(i, x, 133)
+        text('BCD'[i], x + 9, 136, 9, bold)
+      })
+    }
+  }
+  function distribution(m, res, compares, x0, x1, top) {
+    if (res.v == null) {
+      text('Not published', x0, top + (m.succ ? 1 : 8), 9, normal, muted)
+      return
+    }
+    const { lo, hi, position } = distributionScale(m, res, compares)
+    const x = (v) => x0 + position(v) * (x1 - x0)
+    const y = height - top
+    page.drawLine({ start: { x: x0, y }, end: { x: x1, y }, thickness: 0.85, color: rule })
+    for (const peer of res.vals) marker('peer', x(peer.v), top)
+    if (res.median != null) marker('median', x(res.median), top)
+    if (m.nat != null) marker('national', x(m.nat), top)
+    compares.forEach((c, i) => {
+      const value = m.get(c)
+      if (value != null) marker(i, x(value), top)
+    })
+    marker('clinic', x(res.v), top)
+    text(m.fmt(lo), x0, top + 15, 8, normal, muted)
+    text(m.fmt(hi), x1, top + 15, 8, normal, muted, true)
+  }
   function row(label, values, ends, top, size = 10) {
     text(label, left + 6, top, size)
     values.forEach((v, i) => text(v, ends[i], top, size, i ? normal : bold, i ? ink : accent, true))
@@ -75,6 +137,9 @@ async function reportLayout(title, landscape) {
   }
   return {
     newPage,
+    chartKey,
+    distribution,
+    marker,
     text,
     row,
     tableHead,
@@ -98,9 +163,25 @@ const reportYear = (k) =>
   D.meta['measure' + k + 'Year'] || D.meta['measure' + k + 'Year1'] + '-' + D.meta['measure' + k + 'Year2']
 
 function drawBenchmark(layout, { mine, group, min, metrics, compares }) {
-  const { newPage, text, row, tableHead, band, left, right, span, normal, bold, muted, ink, accent, rule } =
-    layout
-  const index = metrics[0].res
+  const {
+    newPage,
+    chartKey,
+    distribution,
+    marker,
+    text,
+    row,
+    tableHead,
+    band,
+    left,
+    right,
+    span,
+    normal,
+    bold,
+    muted,
+    ink,
+    accent,
+    rule,
+  } = layout
   const limit = min
     ? '* Below the peer minimum of ' +
       min +
@@ -108,63 +189,92 @@ function drawBenchmark(layout, { mine, group, min, metrics, compares }) {
     : 'All sample sizes are included.'
   function heading(label) {
     newPage()
-    text(label.toUpperCase(), left, 83, 10, bold, accent)
-    text(mine.name, left, 114, 24, bold, ink, false, span)
+    text(label.toUpperCase(), left, 78, 9.5, bold, accent)
+    text(mine.name, left, 100, 21, bold, ink, false, span)
     text(
       [mine.sub + ' ' + mine.st + ' ' + mine.pc, mine.g, 'Compared with ' + group].join('   /   '),
       left,
-      134,
+      116,
       10,
       normal,
       muted,
       false,
       span,
     )
+    chartKey(compares)
+  }
+  function measures(outcomes) {
+    const clinicX = outcomes ? 143 : 247
+    const start = outcomes ? 231 : 264
+    const rowHeight = outcomes ? 32 : 34
+    const end = 418
+    const medianX = 496
+    const head = 157
+    text('Measure', left + 6, head, 9, bold, muted)
+    text('Clinic', clinicX, head, 9, bold, muted, true)
+    if (outcomes) text('Rank', 211, head, 9, bold, muted, true)
+    text('Distribution', start, head, 9, bold, muted)
+    text('Peer median', medianX, head, 9, bold, muted, true)
+    text('National', right - 6, head, 9, bold, muted, true)
+    band(head + 5, 0.7, rule)
+    let top = head + 6,
+      previous
+    for (const { m, res } of metrics.filter(({ m }) => Boolean(m.succ) === outcomes)) {
+      const index = m.key === 'succ'
+      const [, k, i] = m.key.match(/^m(\d+)_(\d+)$/) || []
+      if (!index && previous !== m.grp) {
+        previous = m.grp
+        band(top, 19)
+        text(m.grp, left + 6, top + 13, 10, bold, accent)
+        const sample = k && m.base(mine) ? 'Sample ' + m.base(mine) + '    /    ' : ''
+        text(
+          sample + (k ? reportYear(k) : D.meta.profileStatsYear),
+          right - 6,
+          top + 13,
+          9,
+          bold,
+          accent,
+          true,
+        )
+        top += 19
+      }
+      const baseline = top + (outcomes ? 13 : 20)
+      const rank = reportRank(res)
+      const showRank = !outcomes && rank !== '-'
+      text(
+        m.label,
+        left + 6,
+        showRank ? top + 14 : baseline,
+        10,
+        index ? bold : normal,
+        ink,
+        false,
+        outcomes ? 68 : 159,
+      )
+      text(reportValue(m, res.v) + (res.thin ? '*' : ''), clinicX, baseline, 10.5, bold, accent, true)
+      if (outcomes) {
+        text(rank, 211, baseline, 10, bold, ink, true)
+        const quartile = { top: 'Top quarter', mid: 'Middle half', bottom: 'Bottom quarter' }[res.q]
+        if (quartile) text(quartile, 211, top + 25, 8.5, normal, res.q === 'top' ? accent : muted, true)
+        const bounds = mine.m[k]?.b[i]
+        if (index) text('National baseline 100', left + 6, top + 25, 8.5, normal, muted)
+        else if (bounds?.[1] != null && bounds[2] != null) {
+          text('Likely ' + pct(bounds[1]) + ' to ' + pct(bounds[2]), left + 6, top + 25, 8.5, normal, muted)
+        }
+      } else if (showRank) {
+        text('Rank ' + rank, left + 6, top + 26, 8.5, normal, muted)
+      }
+      distribution(m, res, compares, start, end, top + 12)
+      text(reportValue(m, res.median), medianX, baseline, 10, normal, ink, true)
+      text(reportValue(m, m.nat), right - 6, baseline, 10, normal, ink, true)
+      top += rowHeight
+      band(top, 0.5, rule)
+    }
+    return top
   }
   heading('Clinic benchmark   /   Treatment outcomes')
-  const summary = [
-    ['Success index', index.v == null ? '-' : index.v.toFixed(0) + (index.thin ? '*' : '')],
-    ['Index rank', reportRank(index)],
-    ['National baseline', '100'],
-    ['Annual cycles', mine.vol || '-'],
-  ]
-  summary.forEach(([label, value], i) => {
-    const x = left + (span / 4) * i
-    text(label, x, 165, 10, bold, muted)
-    text(value, x, 190, 19, bold, i ? ink : accent)
-  })
-  band(201, 1, rule)
-  const columns = [162, 260, 334, 416, 484, right - 6]
-  tableHead(['Age', 'Clinic', 'Likely range', 'Rank', 'Peer median', 'National', 'Sample'], columns, 223)
-  let top = 230,
-    groupName
-  for (const { m, res } of metrics.filter(({ m }) => m.succ && m.key !== 'succ')) {
-    const [, k, i] = m.key.match(/^m(\d+)_(\d+)$/)
-    if (groupName !== m.grp) {
-      groupName = m.grp
-      band(top, 22)
-      text(m.grp, left + 6, top + 15, 10.5, bold, accent)
-      text(reportYear(k), right - 6, top + 15, 9, bold, accent, true)
-      top += 22
-    }
-    const bounds = mine.m[k]?.b[i]
-    const range = bounds?.[1] != null && bounds[2] != null ? pct(bounds[1]) + ' to ' + pct(bounds[2]) : '-'
-    row(
-      m.label,
-      [
-        reportValue(m, res.v) + (res.thin ? '*' : ''),
-        range,
-        reportRank(res),
-        reportValue(m, res.median),
-        reportValue(m, m.nat),
-        m.base(mine) || '-',
-      ],
-      columns,
-      top + 15,
-    )
-    top += 22
-  }
-  text(limit, left, 657, 9.5, bold, accent)
+  const bottom = measures(true)
+  text(limit, left, bottom + 16, 9, bold, accent)
   const rated = metrics.filter(({ m, res }) => m.sig && res.q)
   const topCount = rated.filter(({ res }) => res.q === 'top').length
   const bottomCount = rated.filter(({ res }) => res.q === 'bottom').length
@@ -177,36 +287,38 @@ function drawBenchmark(layout, { mine, group, min, metrics, compares }) {
       bottomCount +
       ' in the bottom quarter.'
     : 'Quartiles require a published rate and at least four clinics in the comparison.'
-  text('Reading the results', left, 683, 14, bold)
-  text(overview, left, 703, 10, bold, ink, false, span)
-  ;[
-    'Sample counts cover all age groups for each measure. The likely range shows the uncertainty in each published rate.',
-    'Ranks include the selected clinic. The peer median excludes it. An equals sign marks a tie. A dash means the value',
-    'is unavailable or no comparison is possible. See the next page for the index calculation and clinic profile.',
-  ].forEach((line, i) => text(line, left, 721 + 15 * i, 10, normal, muted, false, span))
-  text("Clinic results cannot predict an individual patient's chance of success.", left, 776, 10, bold)
+  text(overview, left, bottom + 33, 10, bold, ink, false, span)
+  text(
+    'Samples cover all ages. The likely range shows uncertainty. Ranks include the clinic, while peer medians exclude it.',
+    left,
+    bottom + 49,
+    9,
+    normal,
+    muted,
+    false,
+    span,
+  )
+  text(
+    'An equals sign marks a tie. A dash means the value or comparison is unavailable. Each chart has its own scale.',
+    left,
+    bottom + 62,
+    9,
+    normal,
+    muted,
+    false,
+    span,
+  )
+  text(
+    "Clinic results cannot predict an individual patient's chance of success.",
+    left,
+    bottom + 77,
+    9.5,
+    bold,
+  )
 
   heading('Clinic benchmark   /   Practice and patients')
-  const ends = [300, 385, 472, right - 6]
-  tableHead(['Measure', 'Clinic', 'Rank', 'Peer median', 'National'], ends, 173)
-  top = 180
-  for (const { m, res } of metrics.filter(({ m }) => !m.succ)) {
-    if (groupName !== m.grp) {
-      groupName = m.grp
-      band(top, 25)
-      text(m.grp, left + 6, top + 17, 11, bold, accent)
-      text(D.meta.profileStatsYear, right - 6, top + 17, 9, bold, accent, true)
-      top += 25
-    }
-    row(
-      m.label,
-      [reportValue(m, res.v), reportRank(res), reportValue(m, res.median), reportValue(m, m.nat)],
-      ends,
-      top + 17,
-    )
-    top += 24
-  }
-  text('How the benchmark works', left, top + 36, 15, bold)
+  const profileBottom = measures(false)
+  text('How the benchmark works', left, profileBottom + 27, 14, bold)
   const notes = [
     [
       'Success index',
@@ -217,7 +329,9 @@ function drawBenchmark(layout, { mine, group, min, metrics, compares }) {
       'Peer group',
       'Each outcome uses peers with published data' +
         (min ? ' and at least ' + min + ' observations across all ages.' : '.'),
-      'The selected clinic stays in the comparison even when its sample falls below the threshold.',
+      min
+        ? 'The selected clinic stays in the comparison even when its sample falls below the threshold.'
+        : 'Each grey tick represents one peer. Ticks overlap when clinics have the same or similar results.',
     ],
     [
       'Practice and patient mix',
@@ -226,7 +340,7 @@ function drawBenchmark(layout, { mine, group, min, metrics, compares }) {
     ],
   ]
   notes.forEach(([label, a, b], i) => {
-    const y = top + 64 + i * 65
+    const y = profileBottom + 48 + i * 53
     text(label, left, y, 10.5, bold, accent)
     text(a, left, y + 16, 10, normal, muted, false, span)
     text(b, left, y + 31, 10, normal, muted, false, span)
@@ -238,11 +352,13 @@ function drawBenchmark(layout, { mine, group, min, metrics, compares }) {
     keys = clinics.map((_, i) => 'ABCD'[i])
   const positions = clinics.map((_, i) => right - 6 - (clinics.length - 1 - i) * 74)
   clinics.forEach((c, i) => {
-    text(keys[i], left, 110 + i * 14, 10, bold, accent)
-    text(c.name + '  /  ' + c.sub + ' ' + c.st, left + 20, 110 + i * 14, 10, i ? normal : bold)
+    marker(i === 0 ? 'clinic' : i - 1, left + 5, 106 + i * 14)
+    text(keys[i], left + 16, 110 + i * 14, 10, bold, accent)
+    text(c.name + '  /  ' + c.sub + ' ' + c.st, left + 32, 110 + i * 14, 10, i ? normal : bold)
   })
   tableHead(['Measure', ...keys], positions, 174)
-  top = 181
+  let top = 181,
+    groupName
   for (const { m } of metrics) {
     if (groupName !== m.grp) {
       groupName = m.grp
